@@ -60,6 +60,46 @@ def test_bridge_observer_loads_the_library_without_a_consumer():
     assert lua.eval("package.path") == ""
 
 
+def test_inventory_notifications_target_only_the_visible_local_page():
+    lua = LuaRuntime()
+    lua.globals().path = (ROOT / "Scripts").as_posix()
+    lua.execute("""
+        package.path = path .. "/?.lua"
+        local layout = require("SLib.inventory_layout")
+        local created, hooks, scans = nil, {}, 0
+        local class = "/Game/Pal/Blueprint/UI/UserInterface/MainMenu/InventoryEquipment/"
+            .."WBP_InventoryEquipment.WBP_InventoryEquipment_C"
+        function NotifyOnNewObject(path, fn) assert(path==class) created=fn end
+        function RegisterHook(path, fn) hooks[path]=fn end
+        local function obj(id)
+            return {IsValid=function() return true end, GetAddress=function() return id end}
+        end
+        local pc, page = obj(1), obj(2)
+        function StaticFindObject(path) if path==class..":Construct" then return obj(3) end end
+        function FindAllOf() scans=scans+1 return {page} end
+        function page:IsVisible() return not self.hidden end
+        function page:GetOwningPlayer() return self.owner end
+        function page:GetFullName() return self.name end
+        local opens=0
+        layout.watch_page(function(candidate)
+            assert(candidate==page)
+            if layout.find_page(pc, candidate) then opens=opens+1 end
+        end)
+        page.owner=obj(4)
+        created(page)
+        page.owner=pc page.hidden=true
+        created(page)
+        page.hidden=false page.name="Default__WBP_InventoryEquipment_C"
+        created(page)
+        assert(opens==0)
+        page.name="Inventory"
+        created(page)
+        hooks[class..":Construct"]({get=function() return page end})
+        assert(opens==2 and scans==0)
+        assert(layout.find_page(pc)==page and scans==1)
+    """)
+
+
 def test_inventory_lift_only_selects_a_nonempty_slot_with_a_free_cursor():
     lua = LuaRuntime()
     lua.globals().path = (ROOT / "Scripts").as_posix()

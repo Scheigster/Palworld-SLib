@@ -3,6 +3,8 @@ local widgets = require("SLib.widgets")
 local adapter = require("SLib.context")
 local safe, valid, address = widgets.safe, widgets.valid, widgets.address
 local layout = {}
+local PAGE = "/Game/Pal/Blueprint/UI/UserInterface/MainMenu/InventoryEquipment/"
+    .. "WBP_InventoryEquipment.WBP_InventoryEquipment_C"
 
 -- A UserWidget's root has no panel parent. Traverse its WidgetTree outer
 -- to reach the next UserWidget, including nested equipment slot buttons.
@@ -143,13 +145,23 @@ function layout.open(ui)
     local root = safe(function() return tree.RootWidget end)
     if not valid(root) then return "no inventory root" end
     ui.tree, ui.equipment = tree, equipment_buttons(ui.page)
+    ui.root_class = adapter.class_name(root)
+    ui.canvas, ui.refs, ui.recheck_refs = nil, {}, nil
     local overlay
-    ui.canvas, ui.refs, overlay = discover(root)
+    if ui.equipment and ui.root_class == "CanvasPanel" then
+        ui.canvas = root
+    elseif ui.equipment and ui.root_class == "Overlay" then
+        overlay = root
+    else
+        ui.canvas, ui.refs, overlay = discover(root)
+    end
+    if valid(overlay) and (not ui.canvas or ui.root_class == "Overlay") then
+        mount_overlay(ui, overlay)
+        if not valid(ui.canvas) and ui.equipment then ui.canvas, ui.refs = discover(root) end
+    end
     ui.slate = safe(function() return StaticFindObject("/Script/UMG.Default__SlateBlueprintLibrary") end)
     ui.lib = safe(function() return StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary") end)
     ui.widget_lib = safe(function() return StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary") end)
-    ui.root_class = adapter.class_name(root)
-    if valid(overlay) and (not ui.canvas or ui.root_class == "Overlay") then mount_overlay(ui, overlay) end
     if not valid(ui.canvas) then
         local node = ui.page
         for _ = 1, 12 do
@@ -231,6 +243,9 @@ local function measured(ui)
     if group then
         ui.refs = {}
         for i, row in ipairs(group) do ui.refs[i] = row.ref end
+    elseif #rows == 0 and not ui.recheck_refs then
+        -- Slate may not have laid out the newly constructed page yet.
+        ui.recheck_refs = true
     else
         ui.refs = {}
     end
@@ -331,15 +346,37 @@ function layout.modifier_neighbour(ui)
     return { canvas = canvas, x = row.x - 1.34 * row.w, y = row.y, w = row.w }
 end
 
-function layout.find_page(pc)
-    for _, candidate in ipairs(safe(function() return FindAllOf("WBP_InventoryEquipment_C") end) or {}) do
-        if layout.visible(candidate) then
-            local name = safe(function() return candidate:GetFullName() end) or ""
-            local owner = safe(function() return candidate:GetOwningPlayer() end)
-            if not name:find("Default__", 1, true) and (not valid(owner) or address(owner) == address(pc)) then
-                return candidate
-            end
-        end
+-- Construction can precede WidgetTree initialization. Only signal here and
+-- let the consumer revalidate its session and the page on the GameThread.
+function layout.watch_page(wake)
+    local bound = false
+    local function bind()
+        if bound or not valid(safe(function() return StaticFindObject(PAGE .. ":Construct") end)) then return end
+        bound = pcall(RegisterHook, PAGE .. ":Construct", function(param)
+            local page = ue.unwrap(param)
+            if valid(page) then wake(page) end
+        end)
+    end
+    bind()
+    pcall(NotifyOnNewObject, PAGE, function(page)
+        bind()
+        wake(page)
+    end)
+end
+
+local function local_page(pc, page)
+    if not layout.visible(page) then return end
+    local name = safe(function() return page:GetFullName() end) or ""
+    local owner = safe(function() return page:GetOwningPlayer() end)
+    if not name:find("Default__", 1, true) and (not valid(owner) or address(owner) == address(pc)) then
+        return page
+    end
+end
+
+function layout.find_page(pc, candidate)
+    if candidate ~= nil then return local_page(pc, candidate) end
+    for _, page in ipairs(safe(function() return FindAllOf("WBP_InventoryEquipment_C") end) or {}) do
+        if local_page(pc, page) then return page end
     end
 end
 
