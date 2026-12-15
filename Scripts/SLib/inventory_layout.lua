@@ -202,12 +202,19 @@ function layout.target(ui, dragged_role)
     return nil, "no hit"
 end
 
+-- The neighbouring column is 102 layout units to the left of a 76-unit slot.
+-- Only round in the designer canvas. Measured screen coordinates include DPI.
+local function equipment_offset(width)
+    return width * 102 / 76
+end
+
 local function native_rows(ui)
     if not ui.equipment or not valid(ui.slate) then return end
     local rows = {}
     for i, ref in ipairs(ui.equipment) do
         local row = measure(ui.slate, ref, ui.canvas)
         if not row or (i > 1 and row.y <= rows[i - 1].y) then return end
+        row.neighbour_x = row.x - equipment_offset(row.w)
         rows[i] = row
     end
     return rows
@@ -275,10 +282,11 @@ function layout.find(ui)
     return rows, source
 end
 
-local function modifier_row(canvas, ref)
+local function equipment_row(canvas, ref)
     local size = ref:GetParent()
+    if not valid(size) then return end
     local box = size:GetParent()
-    if address(box:GetParent()) ~= address(canvas) or box:GetChildrenCount() ~= 2
+    if not valid(box) or address(box:GetParent()) ~= address(canvas) or box:GetChildrenCount() ~= 2
         or address(box:GetChildAt(1)) ~= address(size) then return end
     local slot = box.Slot
     local anchors, pivot = slot:GetAnchors(), slot:GetAlignment()
@@ -286,14 +294,30 @@ local function modifier_row(canvas, ref)
         if v.X ~= 0 or v.Y ~= 0 then return end
     end
     local title = box:GetChildAt(0)
-    local header, cell = title:GetDesiredSize(), size:GetDesiredSize()
-    local top, padding = title.Slot.Padding, size.Slot.Padding
+    if not valid(title) then return end
+    local cell = size:GetDesiredSize()
+    local w, h = cell.X, cell.Y
+    if w == 0 and h == 0 then w, h = size.WidthOverride, size.HeightOverride end
     local pos, bounds = slot:GetPosition(), slot:GetSize()
     if size.Slot.HorizontalAlignment ~= 3 or size.Slot.VerticalAlignment ~= 0
-        or cell.X ~= cell.Y or cell.X <= 0 or header.Y <= 0 or bounds.X < cell.X
-        or header.Y + cell.Y > bounds.Y then return end
-    return { x = pos.X + bounds.X - padding.Right - cell.X, w = cell.X,
-        y = pos.Y + top.Top + header.Y + top.Bottom + padding.Top }
+        or w ~= h or w <= 0 or bounds.X < w or bounds.Y < h then return end
+    return { header = title, size = size, x = pos.X, y = pos.Y, bounds = bounds, w = w,
+        neighbour_x = pos.X - math.floor(equipment_offset(w) + 0.5) }
+end
+
+function layout.equipment_row(canvas, ref)
+    if not valid(canvas) or not valid(ref) then return end
+    return safe(function() return equipment_row(canvas, ref) end)
+end
+
+local function modifier_row(canvas, ref)
+    local row = layout.equipment_row(canvas, ref)
+    if not row then return end
+    local height = row.header:GetDesiredSize().Y
+    if height <= 0 or height + row.w > row.bounds.Y then return end
+    local top, padding = row.header.Slot.Padding, row.size.Slot.Padding
+    return { x = row.x + row.bounds.X - padding.Right - row.w, w = row.w,
+        y = row.y + top.Top + height + top.Bottom + padding.Top }
 end
 
 function layout.modifier_neighbour(ui)

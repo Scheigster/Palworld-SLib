@@ -1,6 +1,6 @@
 # SLib
 
-Bibliothèque commune pour les mods Lua 5.4 de Palworld sous UE4SS 4. **API 1.1**. Smart Utility utilise cette bibliothèque sur Palworld Steam Windows 1.1 (build 27199634).
+Bibliothèque commune pour les mods Lua 5.4 de Palworld sous UE4SS 4. **API 1.2**. Smart Utility utilise cette bibliothèque sur Palworld Steam Windows 1.1 (build 27199634).
 
 ## Installation
 
@@ -38,6 +38,8 @@ local context = require("SLib.context")
 Appeler le moteur sur le GameThread. Différer les actions depuis les hooks puis relire le contexte avant chaque opération. Une lecture indisponible ne prouve jamais qu’une case est vide. Seuls des indicateurs et une identité de session transitent entre états via [ModRef](https://docs.ue4ss.com/v4.0.0/lua-api/classes/mod.html). Le lecteur de stock relit les objets dans l’état appelant. Smart Utility publie `set_busy` pendant ses opérations différées. Sphere Pouch publie `block_resize` pendant une session protégée. Chaque indicateur a un seul producteur.
 
 Pour reprendre le style d’un écran ouvert, renseigner `ui.screen`, `ui.team` et `ui.design` (largeur `width` et hauteur `height`), puis affecter `ui.head = pal_ui.party_head(ui)`. Appeler `party_backdrop(ui)` dans la Palbox et `party_header(ui, title)` sur les deux écrans. Les modèles renvoyés par `party_head` et `card_style` appartiennent à l’écran courant. Les relire à chaque ouverture et ne jamais conserver les widgets entre deux mondes.
+
+Depuis la version 1.2, `pal_ui.equipment_section(ui, ref, title, button)` ajoute une section à gauche de la case d’équipement `ref`. Fournir la page d’inventaire dans `ui.page`, son arbre dans `ui.tree` et un bouton déjà lié à son objet. La section reprend la structure de la ligne voisine et sa police. Le consommateur doit retirer le panneau renvoyé à la fermeture. Si la structure est inconnue, la fonction renvoie `nil` et le bouton reste disponible pour un affichage de secours.
 
 ## Développement hors jeu
 

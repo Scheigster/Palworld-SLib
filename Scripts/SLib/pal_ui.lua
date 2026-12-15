@@ -1,5 +1,7 @@
 local widgets = require("SLib.widgets")
 local style = require("SLib.style")
+local layout = require("SLib.inventory_layout")
+local class_name = require("SLib.context").class_name
 local rgb = require("SLib.color").srgb_to_linear
 local valid, safe, add = widgets.valid, widgets.safe, widgets.add
 local rect = style.rect
@@ -195,6 +197,62 @@ function pal.card(ui, source, x, y, w, h)
         return { R = c.R, G = c.G, B = c.B, A = c.A }
     end)
     return frame, tint
+end
+
+local function box_slot(slot, source)
+    slot:SetPadding(source.Padding)
+    slot:SetHorizontalAlignment(source.HorizontalAlignment)
+    slot:SetVerticalAlignment(source.VerticalAlignment)
+    slot:SetSize(source.Size)
+end
+
+-- Each equipment row is a designer-built VerticalBox, not a standalone
+-- blueprint. Rebuild only its layout, keeping the live button and its bindings.
+function pal.equipment_section(ui, ref, title, button)
+    local canvas = safe(function() return ui.page.Canvas_EquipmentSlots end)
+    local row = layout.equipment_row(canvas, ref)
+    if not row or not valid(button) then return end
+    return safe(function()
+        local panel = widgets.construct(ui.tree, "/Script/UMG.VerticalBox")
+        local header = widgets.construct(ui.tree, "/Script/UMG.HorizontalBox")
+        local size = widgets.construct(ui.tree, "/Script/UMG.SizeBox")
+        panel:SetVisibility(4)
+        header:SetVisibility(3)
+        size:SetVisibility(4)
+        box_slot(panel:AddChildToVerticalBox(header), row.header.Slot)
+        box_slot(panel:AddChildToVerticalBox(size), row.size.Slot)
+        size:SetWidthOverride(row.w)
+        size:SetHeightOverride(row.w)
+        local label
+        for i = 0, row.header:GetChildrenCount() - 1 do
+            local source = row.header:GetChildAt(i)
+            local kind = class_name(source)
+            local child
+            if kind == "BP_PalTextBlock_C" then
+                child = widgets.construct(ui.tree, "/Game/Pal/Blueprint/UI/PalTextBlock/BP_PalTextBlock.BP_PalTextBlock_C")
+                child:SetFont(source.Font)
+                child:SetColorAndOpacity(source.ColorAndOpacity)
+                child:SetText(FText(title))
+                label = child
+            elseif kind == "Image" then
+                child = widgets.construct(ui.tree, "/Script/UMG.Image")
+                child:SetBrush(source.Brush)
+                child:SetColorAndOpacity(source.ColorAndOpacity)
+                child:SetRenderOpacity(source:GetRenderOpacity())
+            elseif kind == "Spacer" then
+                child = widgets.construct(ui.tree, "/Script/UMG.Spacer")
+                child:SetSize(source.Size)
+            else
+                return
+            end
+            box_slot(header:AddChildToHorizontalBox(child), source.Slot)
+        end
+        if not label then return end
+        if not valid(add(canvas, panel, row.neighbour_x, row.y, row.bounds.X, row.bounds.Y, 50)) then return end
+        local ok, slot = pcall(function() return size:AddChild(button) end)
+        if ok and valid(slot) then return panel end
+        panel:RemoveFromParent()
+    end)
 end
 
 function pal.equipment_heading(ui, page, label, size)
