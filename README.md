@@ -1,0 +1,43 @@
+# SLib
+
+Bibliothèque commune pour les mods Lua 5.4 de Palworld sous UE4SS 4. **API 1.0**, développée sur Steam Windows 1.0.5. La compatibilité avec Palworld 1.1 reste à valider.
+
+## Installation
+
+Installer une seule copie dans `Mods/NativeMods/UE4SS/Mods/SLib` à côté des mods consommateurs. Conserver le nom `SLib`. Le dossier contient `enabled.txt`, `Scripts/main.lua` et `Scripts/SLib/`. Le framework ne lance aucune boucle et ne modifie aucune sauvegarde au démarrage.
+
+Depuis le dépôt, jeu fermé, lancer `pwsh -File .\Deploy-Mod.ps1`. Les options `-PalworldDir` et `-Link` permettent de changer la destination et de créer une jonction pour le développement. Le script ne distribue ni les outils ni les sources C++.
+
+## Utilisation par un mod
+
+Chaque mod charge les modules dans son propre état Lua. Ce préambule dans `Scripts/main.lua` fonctionne quel que soit l’ordre de démarrage.
+
+```lua
+local root = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\]Scripts[/\\][^/\\]+$") or "."
+package.path = root .. "/../SLib/Scripts/?.lua;" .. package.path
+local ok, version = pcall(require, "SLib.version")
+if not ok or version.major ~= 1 then
+    print("[Example] SLib 1.x required.\n")
+    return
+end
+local ue = require("SLib.ue4ss_read")
+local context = require("SLib.context")
+```
+
+| Module | Usage |
+| --- | --- |
+| `context` | `get_context()` retrouve l’hôte local, le pawn, les conteneurs et leurs identités. `menu_open(ctx)` et `culture()` lisent le jeu. |
+| `ue4ss_read` | Lectures protégées, validité, adresses, coordonnées du curseur. `viewport(layout, pc)` donne la taille corrigée du DPI et `project(layout, pc, point, w, h)` écarte les points hors écran. |
+| `widgets`, `style`, `color` | Construction UMG, boutons différés, `style.window(ui, width, height)` avec fond de secours, en-têtes, labels, conversion sRGB. `ui` fournit `tree`, `panel` et `pc`. Appeler `widgets.release(ui)` à la fermeture des boutons. |
+| `inventory_layout` | Recherche de la page du joueur, visibilité de l’équipement, Quick Stack, géométrie des cases et ancrage près du module. |
+| `inventory` | Boutons liés aux cases natives, hooks de souris, validation du drag, canal de transfert et lecture de texture. Enregistrer un jeu de handlers par état Lua. Le consommateur reste responsable de la validation des deux extrémités. |
+| `spheres`, `sphere_stock` | Catalogue et lecteur optionnel de stock. `publish("Example.stock", ctx)` rend disponible le module `Example/Scripts/Example/stock.lua`. Il renvoie une fonction de lecture du total par type. `publish("Example.stock", nil)` retire la publication. |
+| `darn_menu`, `hud_toast` | Import unique, enregistrement par nom de mod et restauration des réglages. `connect(root, log, name)` utilise le canal DarnToasts du mod et le HUD de secours. |
+
+Appeler le moteur sur le GameThread. Différer les actions depuis les hooks puis relire le contexte avant chaque opération. Une lecture indisponible ne prouve jamais qu’une case est vide. Seuls des indicateurs et une identité de session transitent entre états via [ModRef](https://docs.ue4ss.com/v4.0.0/lua-api/classes/mod.html). Le lecteur de stock relit les objets dans l’état appelant. Smart Utility publie `set_busy` pendant ses opérations différées. Sphere Pouch publie `block_resize` pendant une session protégée. Chaque indicateur a un seul producteur.
+
+## Développement hors jeu
+
+Cloner `PalworldSLib` à côté des dépôts consommateurs ou définir `SLIB_ROOT` vers ce checkout. Les consommateurs utilisent `tools/slib_live` pour les lectures de sauvegardes, les archives et le pilote UEBridge. `native/palworld_1_0_5.hpp` conserve les contrôles stricts du build historique. Un portage doit sélectionner explicitement le nouveau build validé dans chaque consommateur.
+
+Les tests nécessitent Python 3.12, pytest et lupa. `python -m pytest -q tests/test_runtime.py tests/test_stock.py` utilise des états Lua isolés. Les builds des consommateurs épinglent la révision de SLib dans leur CI.

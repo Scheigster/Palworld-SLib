@@ -1,0 +1,24 @@
+[CmdletBinding()]
+param(
+    [string]$PalworldDir = "D:\SteamLibrary\steamapps\common\Palworld",
+    [switch]$Link
+)
+
+$ErrorActionPreference = "Stop"
+$PalworldDir = [IO.Path]::GetFullPath($PalworldDir, $PWD.Path)
+$mods = Join-Path $PalworldDir "Mods\NativeMods\UE4SS\Mods"
+if (-not (Test-Path -LiteralPath $mods -PathType Container)) { throw "Missing UE4SS Mods directory: $mods" }
+$ModName = "SLib"
+. (Join-Path $PSScriptRoot 'tools\Install-ModDirectory.ps1')
+$options = @{ PalworldDir = $PalworldDir; ModName = $ModName; Link = $Link }
+$modules = @(
+    'color', 'context', 'darn_menu', 'hud_toast', 'inventory',
+    'inventory_layout', 'sphere_stock', 'spheres', 'style', 'ue4ss_read',
+    'version', 'widgets'
+)
+$runtime = @('main.lua')
+$runtime += $modules | ForEach-Object { "$ModName/$_.lua" }
+$target = Join-Path $mods $ModName
+New-Item -ItemType Directory -Force -Path $target | Out-Null
+Install-ModDirectory (Join-Path $PSScriptRoot "Scripts") (Join-Path $target "Scripts") $runtime @options
+New-Item -ItemType File -Path (Join-Path $target "enabled.txt") -Force | Out-Null
