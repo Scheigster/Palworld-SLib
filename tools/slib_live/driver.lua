@@ -43,7 +43,7 @@ if action == "select" or action == "start" then
             return {waiting=true}
         end
         assert(menu.CachedLastClickedWorldButton:GetAddress() == row:GetAddress(), "Selection changed")
-        menu:BndEvt__WBP_Title_WorldSelect_WBP_Title_SettingsButton_Start_K2Node_ComponentBoundEvent_2_OnClicked__DelegateSignature()
+        menu:BndEvt__WBP_Title_WorldSelect_WBP_Title_SettingsButton1_K2Node_ComponentBoundEvent_11_OnClicked__DelegateSignature()
         assert(selected() == guid, "Unexpected selected folder")
     end
     return {done=true}

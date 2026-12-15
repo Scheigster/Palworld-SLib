@@ -11,7 +11,9 @@ import struct
 
 ROOT = Path(__file__).resolve().parents[2]
 GAME_EXE = Path("Pal/Binaries/Win64/Palworld-Win64-Shipping.exe")
-BUILD = "e590b5e7bfaa3fea40fab1a02cc72c8fc5fd6f8631ef2308e95ac56c25195837"
+BUILD = "034664f448e5f425a3bc6418e333dfae04671a861b9dfb699bb87e4bdb3ae1c2"
+
+
 def decompress(path, raw):
     size, compressed, header = struct.unpack_from("<II4s", raw)
     if header != b"PlM1" or not 0 < size < 200_000_000 or compressed != len(raw) - 12:

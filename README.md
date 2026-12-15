@@ -1,6 +1,6 @@
 # SLib
 
-Bibliothèque commune pour les mods Lua 5.4 de Palworld sous UE4SS 4. **API 1.0**, développée sur Steam Windows 1.0.5. La compatibilité avec Palworld 1.1 reste à valider.
+Bibliothèque commune pour les mods Lua 5.4 de Palworld sous UE4SS 4. **API 1.0**. Smart Utility utilise cette bibliothèque sur Palworld Steam Windows 1.1 (build 27199634).
 
 ## Installation
 
@@ -38,6 +38,6 @@ Appeler le moteur sur le GameThread. Différer les actions depuis les hooks puis
 
 ## Développement hors jeu
 
-Cloner `PalworldSLib` à côté des dépôts consommateurs ou définir `SLIB_ROOT` vers ce checkout. Les consommateurs utilisent `tools/slib_live` pour les lectures de sauvegardes, les archives et le pilote UEBridge. `native/palworld_1_0_5.hpp` conserve les contrôles stricts du build historique. Un portage doit sélectionner explicitement le nouveau build validé dans chaque consommateur.
+Cloner `PalworldSLib` à côté des dépôts consommateurs ou définir `SLIB_ROOT` vers ce checkout. Les consommateurs utilisent `tools/slib_live` pour les lectures de sauvegardes, les archives et le pilote UEBridge. `native/palworld_1_0_5.hpp` conserve les contrôles stricts du build historique. Pour le build Steam 27199634, inclure `native/palworld_1_1.hpp` après validation des adresses natives du consommateur. Chaque module cible un seul build. Le pilote UEBridge vérifie le SHA-256 de la 1.1 avant connexion.
 
 Les tests nécessitent Python 3.12, pytest et lupa. `python -m pytest -q tests/test_runtime.py tests/test_stock.py` utilise des états Lua isolés. Les builds des consommateurs épinglent la révision de SLib dans leur CI.
