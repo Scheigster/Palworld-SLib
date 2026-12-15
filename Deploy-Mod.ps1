@@ -13,7 +13,7 @@ $ModName = "SLib"
 $options = @{ PalworldDir = $PalworldDir; ModName = $ModName; Link = $Link }
 $modules = @(
     'color', 'context', 'darn_menu', 'hud_toast', 'inventory',
-    'inventory_layout', 'sphere_stock', 'spheres', 'style', 'ue4ss_read',
+    'inventory_layout', 'pal_ui', 'sphere_stock', 'spheres', 'style', 'ue4ss_read',
     'version', 'widgets'
 )
 $runtime = @('main.lua')

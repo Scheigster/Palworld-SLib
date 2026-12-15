@@ -1,6 +1,6 @@
 # SLib
 
-Bibliothèque commune pour les mods Lua 5.4 de Palworld sous UE4SS 4. **API 1.0**. Smart Utility utilise cette bibliothèque sur Palworld Steam Windows 1.1 (build 27199634).
+Bibliothèque commune pour les mods Lua 5.4 de Palworld sous UE4SS 4. **API 1.1**. Smart Utility utilise cette bibliothèque sur Palworld Steam Windows 1.1 (build 27199634).
 
 ## Installation
 
@@ -29,12 +29,15 @@ local context = require("SLib.context")
 | `context` | `get_context()` retrouve l’hôte local, le pawn, les conteneurs et leurs identités. `menu_open(ctx)` et `culture()` lisent le jeu. |
 | `ue4ss_read` | Lectures protégées, validité, adresses, coordonnées du curseur. `viewport(layout, pc)` donne la taille corrigée du DPI et `project(layout, pc, point, w, h)` écarte les points hors écran. |
 | `widgets`, `style`, `color` | Construction UMG, boutons différés, `style.window(ui, width, height)` avec fond de secours, en-têtes, labels, conversion sRGB. `ui` fournit `tree`, `panel` et `pc`. Appeler `widgets.release(ui)` à la fermeture des boutons. |
+| `pal_ui` | Depuis la version 1.1, reprend le dégradé et les titres de la Palbox et de l’équipe, les cartes, les portraits, les favoris et les titres d’équipement. `character_slot` crée un aperçu par espèce. Le mod appelant conserve les interactions et la validation des échanges. |
 | `inventory_layout` | Recherche de la page du joueur, visibilité de l’équipement, Quick Stack, géométrie des cases et ancrage près du module. |
 | `inventory` | Boutons liés aux cases natives, hooks de souris, validation du drag, canal de transfert et lecture de texture. Enregistrer un jeu de handlers par état Lua. Le consommateur reste responsable de la validation des deux extrémités. |
 | `spheres`, `sphere_stock` | Catalogue et lecteur optionnel de stock. `publish("Example.stock", ctx)` rend disponible le module `Example/Scripts/Example/stock.lua`. Il renvoie une fonction de lecture du total par type. `publish("Example.stock", nil)` retire la publication. |
 | `darn_menu`, `hud_toast` | Import unique, enregistrement par nom de mod et restauration des réglages. `connect(root, log, name)` utilise le canal DarnToasts du mod et le HUD de secours. |
 
 Appeler le moteur sur le GameThread. Différer les actions depuis les hooks puis relire le contexte avant chaque opération. Une lecture indisponible ne prouve jamais qu’une case est vide. Seuls des indicateurs et une identité de session transitent entre états via [ModRef](https://docs.ue4ss.com/v4.0.0/lua-api/classes/mod.html). Le lecteur de stock relit les objets dans l’état appelant. Smart Utility publie `set_busy` pendant ses opérations différées. Sphere Pouch publie `block_resize` pendant une session protégée. Chaque indicateur a un seul producteur.
+
+Pour reprendre le style d’un écran ouvert, renseigner `ui.screen`, `ui.team` et `ui.design` (largeur `width` et hauteur `height`), puis affecter `ui.head = pal_ui.party_head(ui)`. Appeler `party_backdrop(ui)` dans la Palbox et `party_header(ui, title)` sur les deux écrans. Les modèles renvoyés par `party_head` et `card_style` appartiennent à l’écran courant. Les relire à chaque ouverture et ne jamais conserver les widgets entre deux mondes.
 
 ## Développement hors jeu
 
