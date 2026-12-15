@@ -40,26 +40,6 @@ def test_projection_uses_viewport_units_and_rejects_points_outside():
     """)
 
 
-def test_bridge_observer_loads_the_library_without_a_consumer():
-    import sys
-    sys.path.insert(0, str(ROOT / "tools"))
-    from slib_live import probe
-
-    lua = LuaRuntime()
-    lua.execute("""
-        UEB = {streams=function()return {}end}
-        package.path = ""
-        function FindAllOf() return {} end
-    """)
-
-    def simulate(code):
-        return lua.eval("function(...) return pcall(assert(load(...))) end")(code)
-
-    ok, err = probe.observe(simulate, "world", "player")
-    assert not ok and "Unexpected world or player" in err
-    assert lua.eval("package.path") == ""
-
-
 def test_inventory_notifications_target_only_the_visible_local_page():
     lua = LuaRuntime()
     lua.globals().path = (ROOT / "Scripts").as_posix()

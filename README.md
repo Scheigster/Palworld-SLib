@@ -49,8 +49,8 @@ Depuis la version 1.2, `pal_ui.equipment_section(ui, ref, title, button)` ajoute
 
 ## Développement hors jeu
 
-Cloner `PalworldSLib` à côté des dépôts consommateurs ou définir `SLIB_ROOT` vers ce checkout. Les consommateurs utilisent `tools/slib_live` pour les lectures de sauvegardes, les archives et le pilote UEBridge. `native/palworld_1_0_5.hpp` conserve les contrôles stricts du build historique. Pour le build Steam 27199634, inclure `native/palworld_1_1.hpp` après validation des adresses natives du consommateur. Chaque module cible un seul build. Le pilote UEBridge vérifie le SHA-256 de la 1.1 avant connexion.
+Cloner `PalworldSLib` à côté des dépôts consommateurs ou définir `SLIB_ROOT` vers ce checkout. `native/palworld_1_0_5.hpp` conserve les contrôles stricts du build historique. Pour le build Steam 27199634, inclure `native/palworld_1_1.hpp` après validation des adresses natives du consommateur. Chaque module cible un seul build.
 
-Pour piloter un menu en arrière-plan, utiliser `Driver.menu_call(code)`. Pendant la commande et brièvement après, le pilote restaure la position du curseur si Palworld le recentre sans entrée utilisateur. Il abandonne la surveillance au changement de fenêtre active. Les lectures avec `Driver.call(code)` ne surveillent pas la souris. Cette fonction utilise pywin32 sous Windows.
+Le moteur d’essais en jeu (UEBridge, lecture de sauvegardes, archives et `Driver.menu_call`) ainsi que la procédure commune sont centralisés dans [`../PalworldMods/docs/LIVE_TESTS.md`](../PalworldMods/docs/LIVE_TESTS.md) (`PalworldMods/tools/live_test/`, package `palworld_live`).
 
-Les tests nécessitent Python 3.12, pytest et lupa. `python -m pytest -q tests/test_runtime.py tests/test_stock.py` utilise des états Lua isolés. Les builds des consommateurs épinglent la révision de SLib dans leur CI.
+Les tests nécessitent Python 3.12, pytest et lupa. `python -m pytest -q tests` utilise des états Lua isolés. Les builds des consommateurs épinglent la révision de SLib dans leur CI.
