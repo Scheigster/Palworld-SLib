@@ -58,3 +58,31 @@ def test_bridge_observer_loads_the_library_without_a_consumer():
     ok, err = probe.observe(simulate, "world", "player")
     assert not ok and "Unexpected world or player" in err
     assert lua.eval("package.path") == ""
+
+
+def test_inventory_lift_only_selects_a_nonempty_slot_with_a_free_cursor():
+    lua = LuaRuntime()
+    lua.globals().path = (ROOT / "Scripts").as_posix()
+    lua.execute("""
+        package.path = path .. "/?.lua"
+        local inventory = require("SLib.inventory")
+        local function valid() return true end
+        local slot = {IsValid=valid, GetSlotId=function() return 42 end}
+        local model = {IsValid=valid, calls=0}
+        function slot:IsEmpty() return self.empty end
+        function model:IsLift() return self.held end
+        function model:SelectItemSlot(id, kind)
+            assert(id==42 and kind==0)
+            self.calls=self.calls+1
+            self.held=true
+        end
+        model.held=false
+        inventory.lift_slot(model, slot)
+        slot.empty=true
+        inventory.lift_slot(model, slot)
+        assert(model.calls==0)
+        slot.empty=false
+        assert(inventory.lift_slot(model, slot))
+        inventory.lift_slot(model, slot)
+        assert(model.calls==1)
+    """)

@@ -96,6 +96,17 @@ function adapter.lift_model(pc)
     if is_valid(model) then return model end
 end
 
+-- Normal selects the entire stack. With an occupied cursor the same call
+-- would request a transfer, which must stay under the consumer's control.
+function adapter.lift_slot(model, slot)
+    if not is_valid(model) or not is_valid(slot) then return end
+    return safe(function()
+        if slot:IsEmpty() ~= false or model:IsLift() ~= false then return end
+        model:SelectItemSlot(slot:GetSlotId(), 0)
+        return model:IsLift() == true
+    end)
+end
+
 function adapter.inventory_page_key(ui, ctx)
     local model = adapter.lift_model(ctx.pc)
     assert(is_valid(model) and model:IsLift() == false and ue.address(ui.pc) == ue.address(ctx.pc))
