@@ -195,7 +195,9 @@ function layout.target(ui, dragged_role)
             local w = ui.rows[c.row].w
             -- Only a compatible drop gets extra room. The equipment column
             -- starts 0.34 cell widths away and keeps its own mouse events.
-            local pad = dragged_role == c.role and w * 0.25 or 0
+            local compatible = dragged_role == c.role
+                or (type(dragged_role) == "function" and dragged_role(c.role))
+            local pad = compatible and w * 0.25 or 0
             if c.x and pos.X >= c.x - pad and pos.X < c.x + w + pad
                 and pos.Y >= c.y - pad and pos.Y < c.y + w + pad then
                 return c, ("%s x=%.1f y=%.1f"):format(origin, pos.X, pos.Y)

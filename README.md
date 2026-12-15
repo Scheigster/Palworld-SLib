@@ -1,6 +1,6 @@
 # SLib
 
-Bibliothèque commune pour les mods Lua 5.4 de Palworld sous UE4SS 4. **API 1.5**. Smart Utility utilise cette bibliothèque sur Palworld Steam Windows 1.1 (build 27199634).
+Bibliothèque commune pour les mods Lua 5.4 de Palworld sous UE4SS 4. **API 1.6**. Smart Utility utilise cette bibliothèque sur Palworld Steam Windows 1.1 (build 27199634).
 
 ## Installation
 
@@ -40,6 +40,8 @@ Appeler le moteur sur le GameThread. Différer les actions depuis les hooks puis
 Pour reprendre le style d’un écran ouvert, renseigner `ui.screen`, `ui.team` et `ui.design` (largeur `width` et hauteur `height`), puis affecter `ui.head = pal_ui.party_head(ui)`. Appeler `party_backdrop(ui)` dans la Palbox et `party_header(ui, title)` sur les deux écrans. Les modèles renvoyés par `party_head` et `card_style` appartiennent à l’écran courant. Les relire à chaque ouverture et ne jamais conserver les widgets entre deux mondes.
 
 Depuis la version 1.4, appeler `inventory_layout.watch_page(wake)` une fois au démarrage du mod. Différer le montage demandé par `wake(page)` au prochain `EngineTick`. Revérifier la session puis appeler `inventory_layout.find_page(ctx.pc, page)` pour valider cette seule page. Garder la recherche périodique sans second argument en secours, notamment si le jeu réaffiche un onglet sans le reconstruire.
+
+En version 1.6, `inventory_layout.target(ui, matcher)` accepte un rôle ou une fonction `matcher(role)` pour étendre la zone de dépôt des cases compatibles. Le catalogue `spheres` reprend les puissances de capture de Palworld 1.1.
 
 La version 1.5 accepte un second callback facultatif `watch_page(wake, setup)`. Le Blueprint appelle `setup(page)` une fois les cases liées, avant l’activation du curseur. Différer le montage visuel au prochain `ProcessEvent` pour profiter du premier rendu de Slate. Annuler le montage en attente de la même page et conserver les actions utilisateur sur le GameThread hors de ce callback. Si `Setup` manque, la création et `Construct` continuent de signaler la page à `wake`. Les boutons d’inventaire réutilisent les textures déjà en mémoire pendant le chargement natif de leurs icônes.
 

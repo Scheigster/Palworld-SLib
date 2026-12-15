@@ -42,3 +42,17 @@ def test_stock_is_read_in_consumer_state_and_scoped_to_its_owner():
     """)
     source.execute('stock.publish("Example.stock", nil)')
     client.execute("assert(not stock.reader(ctx) and not saved(ctx))")
+
+
+def test_capture_power_follows_game_tiers_including_hyper_before_ultra():
+    lua = LuaRuntime()
+    lua.globals().scripts = (Path(__file__).resolve().parents[1] / "Scripts").as_posix()
+    lua.execute("""
+        package.path = scripts .. "/?.lua;" .. package.path
+        local spheres = require("SLib.spheres")
+        local powers = {7, 14, 20, 27, 33, 38, 44, 50, 58, 64}
+        assert(#spheres.list == #powers)
+        assert(spheres.find("PalSphere_Tera").tier == 4)
+        assert(spheres.find("PalSphere_Master").tier == 5)
+        for tier, power in ipairs(powers) do assert(spheres.list[tier].power == power) end
+    """)

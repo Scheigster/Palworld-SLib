@@ -147,3 +147,26 @@ def test_inventory_lift_only_selects_a_nonempty_slot_with_a_free_cursor():
         inventory.lift_slot(model, slot)
         assert(model.calls==1)
     """)
+
+
+def test_inventory_drop_padding_supports_one_role_or_several_compatible_roles():
+    lua = LuaRuntime()
+    lua.globals().path = (ROOT / "Scripts").as_posix()
+    lua.execute("""
+        package.path = path .. "/?.lua"
+        local layout = require("SLib.inventory_layout")
+        local mouse = {X=80, Y=50}
+        local obj = {IsValid=function() return true end, GetMousePositionOnViewport=function() return mouse end}
+        local ui = {lib=obj, pc=obj, canvas=obj, attached="viewport", cells={}, rows={}}
+        for i,key in ipairs({"grapple","pickaxe","axe","rod"}) do
+            ui.rows[i] = {w=100}
+            ui.cells[i] = {role={key=key}, row=i, x=100, y=(i-1)*150}
+        end
+        local function accepts(role) return role.key=="pickaxe" or role.key=="axe" end
+        for i,cell in ipairs(ui.cells) do
+            mouse.Y = cell.y+50
+            assert(layout.target(ui, cell.role)==cell)
+            assert(layout.target(ui)==nil)
+            assert(layout.target(ui, accepts)==((i==2 or i==3) and cell or nil))
+        end
+    """)
