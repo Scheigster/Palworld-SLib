@@ -1,6 +1,6 @@
 # SLib
 
-Bibliothèque commune pour les mods Lua 5.4 de Palworld sous UE4SS 4. **API 1.4**. Smart Utility utilise cette bibliothèque sur Palworld Steam Windows 1.1 (build 27199634).
+Bibliothèque commune pour les mods Lua 5.4 de Palworld sous UE4SS 4. **API 1.5**. Smart Utility utilise cette bibliothèque sur Palworld Steam Windows 1.1 (build 27199634).
 
 ## Installation
 
@@ -39,7 +39,9 @@ Appeler le moteur sur le GameThread. Différer les actions depuis les hooks puis
 
 Pour reprendre le style d’un écran ouvert, renseigner `ui.screen`, `ui.team` et `ui.design` (largeur `width` et hauteur `height`), puis affecter `ui.head = pal_ui.party_head(ui)`. Appeler `party_backdrop(ui)` dans la Palbox et `party_header(ui, title)` sur les deux écrans. Les modèles renvoyés par `party_head` et `card_style` appartiennent à l’écran courant. Les relire à chaque ouverture et ne jamais conserver les widgets entre deux mondes.
 
-Depuis la version 1.4, appeler `inventory_layout.watch_page(wake)` une fois au démarrage du mod. La création de la page et son événement Blueprint `Construct`, s’il existe, peuvent tous deux appeler `wake(page)` avant que les widgets soient prêts. Regrouper les signaux de la même page et différer le montage au prochain `EngineTick`. Revérifier la session puis appeler `inventory_layout.find_page(ctx.pc, page)` pour valider cette seule page. Garder la recherche périodique sans second argument en secours, notamment si le jeu réaffiche un onglet sans le reconstruire.
+Depuis la version 1.4, appeler `inventory_layout.watch_page(wake)` une fois au démarrage du mod. Différer le montage demandé par `wake(page)` au prochain `EngineTick`. Revérifier la session puis appeler `inventory_layout.find_page(ctx.pc, page)` pour valider cette seule page. Garder la recherche périodique sans second argument en secours, notamment si le jeu réaffiche un onglet sans le reconstruire.
+
+La version 1.5 accepte un second callback facultatif `watch_page(wake, setup)`. Le Blueprint appelle `setup(page)` une fois les cases liées, avant l’activation du curseur. Différer le montage visuel au prochain `ProcessEvent` pour profiter du premier rendu de Slate. Annuler le montage en attente de la même page et conserver les actions utilisateur sur le GameThread hors de ce callback. Si `Setup` manque, la création et `Construct` continuent de signaler la page à `wake`. Les boutons d’inventaire réutilisent les textures déjà en mémoire pendant le chargement natif de leurs icônes.
 
 Depuis la version 1.3, `inventory.lift_slot(model, slot)` sélectionne la pile entière avec le curseur natif. Appeler cette fonction sur le GameThread après avoir revérifié la case et son contenu. Elle refuse une case vide ou un curseur déjà occupé pour éviter un transfert involontaire.
 
@@ -48,5 +50,7 @@ Depuis la version 1.2, `pal_ui.equipment_section(ui, ref, title, button)` ajoute
 ## Développement hors jeu
 
 Cloner `PalworldSLib` à côté des dépôts consommateurs ou définir `SLIB_ROOT` vers ce checkout. Les consommateurs utilisent `tools/slib_live` pour les lectures de sauvegardes, les archives et le pilote UEBridge. `native/palworld_1_0_5.hpp` conserve les contrôles stricts du build historique. Pour le build Steam 27199634, inclure `native/palworld_1_1.hpp` après validation des adresses natives du consommateur. Chaque module cible un seul build. Le pilote UEBridge vérifie le SHA-256 de la 1.1 avant connexion.
+
+Pour piloter un menu en arrière-plan, utiliser `Driver.menu_call(code)`. Pendant la commande et brièvement après, le pilote restaure la position du curseur si Palworld le recentre sans entrée utilisateur. Il abandonne la surveillance au changement de fenêtre active. Les lectures avec `Driver.call(code)` ne surveillent pas la souris. Cette fonction utilise pywin32 sous Windows.
 
 Les tests nécessitent Python 3.12, pytest et lupa. `python -m pytest -q tests/test_runtime.py tests/test_stock.py` utilise des états Lua isolés. Les builds des consommateurs épinglent la révision de SLib dans leur CI.

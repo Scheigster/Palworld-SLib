@@ -348,14 +348,18 @@ end
 
 -- Construction can precede WidgetTree initialization. Only signal here and
 -- let the consumer revalidate its session and the page on the GameThread.
-function layout.watch_page(wake)
+function layout.watch_page(wake, setup)
     local bound = false
-    local function bind()
-        if bound or not valid(safe(function() return StaticFindObject(PAGE .. ":Construct") end)) then return end
-        bound = pcall(RegisterHook, PAGE .. ":Construct", function(param)
+    local function hook(event, callback)
+        local path = PAGE .. ":" .. event
+        if not valid(safe(function() return StaticFindObject(path) end)) then return false end
+        return pcall(RegisterHook, path, function(param)
             local page = ue.unwrap(param)
-            if valid(page) then wake(page) end
+            if valid(page) then callback(page) end
         end)
+    end
+    local function bind()
+        if not bound then bound = (setup and hook("Setup", setup)) or hook("Construct", wake) end
     end
     bind()
     pcall(NotifyOnNewObject, PAGE, function(page)

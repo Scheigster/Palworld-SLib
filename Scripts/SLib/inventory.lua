@@ -27,6 +27,19 @@ local item_widgets = "/Game/Pal/Blueprint/UI/Thumbnails/Item/"
 local slot_class = item_widgets .. "WBP_PalInGameMenuItemSlotButton.WBP_PalInGameMenuItemSlotButton_C"
 local slot_button = item_widgets .. "Base/WBP_PalItemSlotButtonBase.WBP_PalItemSlotButtonBase_C:"
 
+-- Native Setup can leave a white brush until its async completion even when
+-- the texture is already resident. Never load an asset synchronously here.
+local function prime_icon(widget)
+    local icon = widget.myIconWidget
+    if not is_valid(icon) then return end
+    local image = icon.Image_Main
+    if not is_valid(image) or is_valid(image.Brush.ResourceObject) then return end
+    local path = icon.CurrentIconTexturePath:ToString()
+    if not path:match("^/Game/") then return end
+    local texture = StaticFindObject(path)
+    if is_valid(texture) then image:SetBrushFromTexture(texture, false) end
+end
+
 -- Setup binds the icon, weight, durability events and common HUD info window
 -- to the very same UPalItemSlot, including a tool on loan to the loadout.
 function adapter.inventory_button(ui, resolve)
@@ -42,7 +55,10 @@ function adapter.inventory_button(ui, resolve)
         btn.bShouldDisplayItemInfo = true
         btn:Setup(slot)
         local bound = btn.MyItemSlotWidget.targetSlot
-        if is_valid(bound) and bound:GetAddress() == slot:GetAddress() then return btn end
+        if is_valid(bound) and bound:GetAddress() == slot:GetAddress() then
+            pcall(prime_icon, btn.MyItemSlotWidget)
+            return btn
+        end
     end)
 end
 

@@ -100,6 +100,47 @@ def test_inventory_notifications_target_only_the_visible_local_page():
     """)
 
 
+def test_native_inventory_button_displays_resident_texture_while_native_load_is_pending():
+    lua = LuaRuntime()
+    lua.globals().path = (ROOT / "Scripts").as_posix()
+    lua.execute("""
+        package.path = path .. "/?.lua"
+        local inventory = require("SLib.inventory")
+        local function obj(t)
+            t.IsValid=function() return true end
+            t.GetAddress=function() return t end
+            return t
+        end
+        local slot, texture = obj({}), obj({})
+        local path = "/Game/Test/Icon.Icon"
+        local image = obj({Brush={}})
+        local icon = obj({CurrentIconTexturePath={ToString=function() return path end}, Image_Main=image})
+        local btn = obj({MyItemSlotWidget=obj({myIconWidget=icon})})
+        function btn:Setup(s) self.MyItemSlotWidget.targetSlot=s end
+        local ui = {pc=obj({}),widget_lib=obj({Create=function() return btn end})}
+        function StaticFindObject(p)
+            if p==path then return texture end
+            if p:find("WBP_PalInGameMenuItemSlotButton_C") then return obj({}) end
+        end
+        local count=0
+        function image:SetBrushFromTexture(t, resize)
+            assert(t==texture and not resize)
+            count=count+1
+        end
+        local function create()
+            assert(inventory.inventory_button(ui, function() return slot end)==btn)
+        end
+        create()
+        assert(count==1)
+        image.Brush.ResourceObject=obj({})
+        create()
+        image.Brush.ResourceObject=nil
+        texture=nil
+        create()
+        assert(count==1)
+    """)
+
+
 def test_inventory_lift_only_selects_a_nonempty_slot_with_a_free_cursor():
     lua = LuaRuntime()
     lua.globals().path = (ROOT / "Scripts").as_posix()

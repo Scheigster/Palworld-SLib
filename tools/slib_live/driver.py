@@ -9,7 +9,7 @@ import time
 import tomllib
 import uuid
 
-from . import bridge
+from . import bridge, cursor
 from .saves import world_name
 
 
@@ -164,6 +164,10 @@ class Driver:
         self.calls += 1
         return self.request(code)
 
+    def menu_call(self, code):
+        with cursor.preserve(self.game.pid):
+            return self.call(code)
+
     def verify_exit(self, alias, files, baseline):
         previous = None
 
@@ -192,7 +196,8 @@ class Driver:
         script = bridge.lua_text(Path(__file__).with_suffix(".lua").as_posix())
         self.phase = action
         ttl = 30 if action == "status" else 5
-        result = self.call(f"assert(os.time() < {int(time.time()) + ttl}); return assert(loadfile({script}))({params})")
+        call = self.menu_call if action in ("escape", "open", "select", "start", "return") else self.call
+        result = call(f"assert(os.time() < {int(time.time()) + ttl}); return assert(loadfile({script}))({params})")
         if not isinstance(result, dict):
             raise ValueError("Missing bridge result")
         self.record(action, copy=alias, result=result)
