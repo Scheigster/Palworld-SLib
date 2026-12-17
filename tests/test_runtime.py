@@ -170,3 +170,56 @@ def test_inventory_drop_padding_supports_one_role_or_several_compatible_roles():
             assert(layout.target(ui, accepts)==((i==2 or i==3) and cell or nil))
         end
     """)
+
+
+def test_checked_pair_requires_both_identities_or_a_confirmed_empty_target():
+    lua = LuaRuntime()
+    lua.globals().path = (ROOT / "Scripts").as_posix()
+    lua.execute("""
+        package.path = path .. "/?.lua"
+        local inv = require("SLib.inventory")
+        local function endpoint(index, item, count)
+            local key = {ContainerId={A=2,B=3,C=4,D=5},SlotIndex=index}
+            local slot = {
+                IsValid=function() return true end, GetAddress=function() return index+1 end,
+                GetSlotId=function() return key end, GetItemId=function(self) return self.item end,
+                IsEmpty=function(self) return self.empty end, GetStackCount=function(self) return self.count end,
+                item=item, count=count, empty=count==0,
+            }
+            return {slot=slot, container="2-3-4-5", index=index, id=item, count=count}
+        end
+        local a,b=endpoint(0,"axe",1),endpoint(1,nil,0)
+        local function check()
+            return pcall(inv.checked_pair, {}, a, b, function(item) return item end)
+        end
+        local ok,from,to=check()
+        assert(ok and from.SlotIndex==0 and to.SlotIndex==1)
+        b.slot.empty=nil
+        assert(not check())
+        b=endpoint(1,"wood",8)
+        assert(check())
+        b.slot.count=7
+        assert(not check())
+        b=endpoint(1,"wood",8)
+        b.slot.item="other"
+        assert(not check())
+        b=endpoint(1,nil,0)
+        a.slot.item="replacement"
+        assert(not check())
+        a=endpoint(0,"axe",1)
+        b.slot.GetSlotId=function() return a.slot:GetSlotId() end
+        assert(not check())
+        b=endpoint(0,"axe",1)
+        assert(not check())
+        -- The objects can still be valid after their manager drops a registration.
+        b=endpoint(1,nil,0)
+        local registered={[0]=a.slot,[1]=b.slot}
+        local manager={IsValid=function() return true end,
+            TryGetSlot=function(_,key) return registered[key.SlotIndex] end}
+        function StaticFindObject()
+            return {IsValid=function() return true end, GetItemContainerManager=function() return manager end}
+        end
+        assert(check())
+        registered[1]=nil
+        assert(b.slot:IsValid() and not check())
+    """)

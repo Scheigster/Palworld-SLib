@@ -176,6 +176,62 @@ function adapter.inventory_drag_amount(pc, button, whole)
     end)
 end
 
+-- Keep a separate referencer for each lifetime. Its owner is responsible
+-- for emptying ReferencedObjects after rollback or confirmed evacuation.
+function adapter.slot_referencer(existing)
+    if is_valid(existing) then return existing end
+    local class = StaticFindObject("/Script/Engine.ObjectReferencer")
+    local outer = StaticFindObject("/Engine/Transient")
+    assert(is_valid(class) and is_valid(outer), "Missing slot referencer class or package")
+    local flags = EObjectFlags.RF_Transient | EObjectFlags.RF_MarkAsRootSet
+    local ref = StaticConstructObject(class, outer, 0, flags)
+    assert(is_valid(ref), "Could not construct slot referencer")
+    return ref
+end
+
+local function resolves_slot(manager, slot)
+    if not is_valid(manager) or not is_valid(slot) then return nil end
+    return safe(function()
+        local out = {}
+        local found = manager:TryGetSlot(slot:GetSlotId(), out)
+        if found == false then return false end
+        local resolved = found == true and out.Slot or found
+        local id = ue.address(resolved)
+        return id and id == ue.address(slot)
+    end)
+end
+
+local function verify(endpoint, identify)
+    local slot = endpoint.slot
+    assert(is_valid(slot), "Missing item slot")
+    local key = slot:GetSlotId()
+    assert(endpoint.container and guid_to_string(key.ContainerId) == endpoint.container
+        and endpoint.index and key.SlotIndex == endpoint.index, "Slot changed")
+    local count = endpoint.count
+    assert(math.type(count) == "integer" and count >= 0 and slot:GetStackCount() == count
+        and slot:IsEmpty() == (count == 0), "Unknown or changed stack")
+    if count == 0 then
+        assert(endpoint.id == nil, "Missing item")
+    else
+        assert(endpoint.id and identify(slot:GetItemId()) == endpoint.id, "Item changed")
+    end
+    return key
+end
+
+function adapter.checked_pair(ctx, source, target, identify, log, before_read)
+    assert(source.count > 0 and (source.container ~= target.container or source.index ~= target.index),
+        "Invalid transfer")
+    local manager = safe(function()
+        local utility = StaticFindObject("/Script/Pal.Default__PalUtility")
+        if is_valid(utility) then return utility:GetItemContainerManager(ctx.pc) end
+    end)
+    local from, to = resolves_slot(manager, source.slot), resolves_slot(manager, target.slot)
+    if log then log("TryGetSlot: source=%s target=%s", tostring(from), tostring(to)) end
+    if is_valid(manager) then assert(from and to, "Item manager could not resolve the same slots") end
+    if before_read then before_read() end
+    return verify(source, identify), verify(target, identify)
+end
+
 function adapter.item_channel(ctx, swap)
     local method = swap and "RequestSwap_ToServer" or "RequestMove_ToServer"
     local fn = StaticFindObject("/Script/Pal.PalNetworkItemComponent:" .. method)
@@ -247,20 +303,9 @@ function adapter.item_texture(image, item_id)
     return ok == true
 end
 
-function adapter.set_busy(busy)
-    if ModRef then ModRef:SetSharedVariable("SLib.inventory.busy", busy) end
-end
-
-function adapter.busy()
-    return ModRef and ModRef:GetSharedVariable("SLib.inventory.busy") == true
-end
-
-function adapter.block_resize(blocked)
-    if ModRef then ModRef:SetSharedVariable("SLib.inventory.resizeBlocked", blocked) end
-end
-
-function adapter.resize_blocked()
-    return ModRef and ModRef:GetSharedVariable("SLib.inventory.resizeBlocked") == true
-end
+local coordination = require("SLib.inventory_coordination")
+adapter.session = coordination.session
+adapter.set_busy, adapter.busy = coordination.set_busy, coordination.busy
+adapter.block_resize, adapter.resize_blocked = coordination.block_resize, coordination.resize_blocked
 
 return adapter
