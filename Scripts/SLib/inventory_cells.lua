@@ -72,28 +72,29 @@ function cells.mount(ui, c, title, fallback)
     return c
 end
 
+local function align(ui, c)
+    if not valid(c.panel) then return end
+    local r = ui.rows[c.row]
+    local scale = r.w / 92
+    local x = c.host and r.neighbour_x or r.x - 1.5 * r.w
+    if x == c.x and r.y == c.y and scale == c.scale then return end
+    c.x, c.y, c.scale = x, r.y, scale
+    -- Native sections inherit the equipment canvas transform. Keep the
+    -- viewport coordinates only for drag fallback when Slate reports NaN.
+    if c.host or not valid(c.slot) then return end
+    pcall(function()
+        c.slot:SetPosition({ X = x, Y = r.y })
+        c.slot:SetSize({ X = r.w, Y = r.w })
+        if valid(c.hit) then c.hit:SetSize({ X = r.w, Y = r.w }) end
+        c.art:SetRenderScale({ X = scale, Y = scale })
+    end)
+    local pos = safe(function() return c.slot:GetPosition() end)
+    if pos then pcall(function() c.panel:SetRenderTranslation({ X = x - pos.X, Y = r.y - pos.Y }) end) end
+end
+
 function cells.place(ui, highlight)
-    local function align(c)
-        if not valid(c.panel) then return end
-        local r = ui.rows[c.row]
-        local scale = r.w / 92
-        local x = c.host and r.neighbour_x or r.x - 1.5 * r.w
-        if x == c.x and r.y == c.y and scale == c.scale then return end
-        c.x, c.y, c.scale = x, r.y, scale
-        -- Native sections inherit the equipment canvas transform. Keep the
-        -- viewport coordinates only for drag fallback when Slate reports NaN.
-        if c.host or not valid(c.slot) then return end
-        pcall(function()
-            c.slot:SetPosition({ X = x, Y = r.y })
-            c.slot:SetSize({ X = r.w, Y = r.w })
-            if valid(c.hit) then c.hit:SetSize({ X = r.w, Y = r.w }) end
-            c.art:SetRenderScale({ X = scale, Y = scale })
-        end)
-        local pos = safe(function() return c.slot:GetPosition() end)
-        if pos then pcall(function() c.panel:SetRenderTranslation({ X = x - pos.X, Y = r.y - pos.Y }) end) end
-    end
     for _, c in ipairs(ui.cells) do
-        align(c)
+        align(ui, c)
         if highlight and not c.native then highlight(c) end
     end
 end

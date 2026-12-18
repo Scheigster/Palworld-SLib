@@ -5,7 +5,7 @@ local valid, safe, address = widgets.valid, widgets.safe, widgets.address
 local cells = require("SLib.inventory_cells")
 local input = require("SLib.inventory_input")
 local coordination = require("SLib.inventory_coordination")
-local anchors = { "Head", "Body", "Shield", "Glider" }
+local anchors = layout.equipment_anchors
 local view = { cell = cells.mount }
 
 function view.defer(run, after_setup)

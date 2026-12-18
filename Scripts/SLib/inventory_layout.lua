@@ -128,9 +128,11 @@ end
 
 -- These four named properties belong to WBP_InventoryEquipment_C in 1.0.5.
 -- They are available even if the widget tree stops at a nested UserWidget.
+layout.equipment_anchors = { "Head", "Body", "Shield", "Glider" }
+
 local function equipment_buttons(page)
     local refs = {}
-    for i, key in ipairs({ "Head", "Body", "Shield", "Glider" }) do
+    for i, key in ipairs(layout.equipment_anchors) do
         local ref = safe(function() return page["WBP_ItemSlotButton_" .. key] end)
         if not valid(ref) then return end
         refs[i] = ref
