@@ -305,6 +305,7 @@ end
 
 local coordination = require("SLib.inventory_coordination")
 adapter.session = coordination.session
+adapter.diagnostics = coordination.diagnostics
 adapter.set_busy, adapter.busy = coordination.set_busy, coordination.busy
 adapter.block_resize, adapter.resize_blocked = coordination.block_resize, coordination.resize_blocked
 

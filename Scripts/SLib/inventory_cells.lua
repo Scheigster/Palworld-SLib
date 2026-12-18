@@ -30,7 +30,7 @@ local function fallback_panel(ui, c, title)
         local ref = ui.equipment[c.row]
         local row = layout.equipment_row(ui.page.Canvas_EquipmentSlots, ref)
         if row then
-            c.panel = pal.equipment_section(ui, ref, title, outer)
+            c.panel = pal.equipment_section(ui, ref, title, outer, c.column)
             if c.panel then
                 c.host, c.local_size = ui.page.Canvas_EquipmentSlots, row.w
                 panel:SetRenderScale({ X = row.w / 92, Y = row.w / 92 })
@@ -49,10 +49,11 @@ end
 function cells.mount(ui, c, title, fallback)
     local row = c.row
     if not ui.claimed[row] or (not c.native and not fallback) then return end
+    c.column = ui.columns[row]
     if c.native then
         pcall(function() c.native.IsEnableDragDrop = c.can_drag and not ui.receiving end)
         if ui.equipment then
-            c.panel = pal.equipment_section(ui, ui.equipment[row], title, c.native)
+            c.panel = pal.equipment_section(ui, ui.equipment[row], title, c.native, c.column)
             if c.panel then c.host, c.btn = ui.page.Canvas_EquipmentSlots, c.native end
         end
     end
@@ -75,17 +76,26 @@ end
 local function align(ui, c)
     if not valid(c.panel) then return end
     local r = ui.rows[c.row]
-    local scale = r.w / 92
-    local x = c.host and r.neighbour_x or r.x - 1.5 * r.w
+    local x, width = layout.cell_bounds(r, c.column)
+    local scale = width / 92
     if x == c.x and r.y == c.y and scale == c.scale then return end
-    c.x, c.y, c.scale = x, r.y, scale
+    c.x, c.y, c.scale, c.w = x, r.y, scale, width
+    if c.tiles then
+        local ratio = c.local_size and c.local_size / 92 or scale
+        for _, tile in ipairs(c.tiles) do
+            pcall(function()
+                tile.slot:SetPosition({ X = tile.x * ratio, Y = tile.y * ratio })
+                tile.slot:SetSize({ X = tile.size * ratio, Y = tile.size * ratio })
+            end)
+        end
+    end
     -- Native sections inherit the equipment canvas transform. Keep the
     -- viewport coordinates only for drag fallback when Slate reports NaN.
     if c.host or not valid(c.slot) then return end
     pcall(function()
         c.slot:SetPosition({ X = x, Y = r.y })
-        c.slot:SetSize({ X = r.w, Y = r.w })
-        if valid(c.hit) then c.hit:SetSize({ X = r.w, Y = r.w }) end
+        c.slot:SetSize({ X = width, Y = width })
+        if valid(c.hit) then c.hit:SetSize({ X = width, Y = width }) end
         c.art:SetRenderScale({ X = scale, Y = scale })
     end)
     local pos = safe(function() return c.slot:GetPosition() end)

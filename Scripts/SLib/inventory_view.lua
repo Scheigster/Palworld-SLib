@@ -26,14 +26,18 @@ local function clear(ui)
     ui.cells, ui.by_row, ui.signature = {}, {}, nil
 end
 
+local function release_row(ui, row)
+    ui.session:release(anchors[row] .. (ui.columns[row] == 2 and ":2" or ""))
+    ui.columns[row], ui.claimed[row], ui.count = nil, nil, ui.count - 1
+end
+
 local function release_rows(ui)
-    for row in pairs(ui.claimed) do ui.session:release(anchors[row]) end
-    ui.claimed, ui.count = {}, 0
+    for row in pairs(ui.claimed) do release_row(ui, row) end
 end
 
 local function retire(ui)
     input.reset(ui)
-    ui.state = nil
+    ui.state, ui.expanded = nil, nil
     clear(ui)
     release_rows(ui)
 end
@@ -153,7 +157,7 @@ function view.new(options)
             local page = candidate or layout.find_page(ctx.pc)
             if not page then return end
             active = { page = page, pc = ctx.pc, holder = ctx.holder_id, actions = {}, cells = {}, by_row = {},
-                claimed = {}, count = 0, session = adapter.session(options.owner, ctx) }
+                claimed = {}, columns = {}, count = 0, session = adapter.session(options.owner, ctx) }
             adapter.install_input(handlers, options.report)
         end
         local ui = active
@@ -173,9 +177,18 @@ function view.new(options)
         if not rows then return hide(ui, "geometry unavailable on " .. ui.root_class) end
         if not widgets.install() then return hide(ui, "click hook unavailable") end
         ui.rows = rows
-        for _, row in ipairs(options.rows) do
-            if not ui.claimed[row] and ui.session:claim(anchors[row]) then
-                ui.claimed[row], ui.count, ui.signature = true, ui.count + 1, nil
+        -- Never move a target under a pending press or drag.
+        if not (ui.drag or ui.dragging or ui.pending or ui.quick or ui.busy) then
+            for _, row in ipairs(options.rows) do
+                if options.visible and not options.visible(ui, row) then
+                    if ui.claimed[row] then release_row(ui, row) end
+                elseif ui.columns[row] ~= 1 then
+                    local column = ui.session:place(anchors[row])
+                    if column and column ~= ui.columns[row] then
+                        if not ui.claimed[row] then ui.count = ui.count + 1 end
+                        ui.columns[row], ui.claimed[row], ui.signature = column, true, nil
+                    end
+                end
             end
         end
         if ui.count == 0 then return end
@@ -193,8 +206,7 @@ function view.new(options)
                 if ui.claimed[row] then
                     options.draw(ui, row)
                     if not ui.by_row[row] then
-                        ui.session:release(anchors[row])
-                        ui.claimed[row], ui.count = nil, ui.count - 1
+                        release_row(ui, row)
                     end
                 end
             end
@@ -205,6 +217,10 @@ function view.new(options)
     end
 
     return inventory
+end
+
+function view.declare(options)
+    return require("SLib.inventory_sections").declare(view, options)
 end
 
 return view

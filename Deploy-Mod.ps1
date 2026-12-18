@@ -13,7 +13,7 @@ $ModName = "SLib"
 $options = @{ PalworldDir = $PalworldDir; ModName = $ModName; Link = $Link }
 $modules = @(
     'color', 'context', 'darn_menu', 'hud_toast', 'inventory',
-    'inventory_cells', 'inventory_coordination', 'inventory_input', 'inventory_view',
+    'inventory_cells', 'inventory_coordination', 'inventory_input', 'inventory_sections', 'inventory_view',
     'inventory_layout', 'pal_ui', 'sphere_stock', 'spheres', 'style', 'ue4ss_read',
     'version', 'widgets'
 )

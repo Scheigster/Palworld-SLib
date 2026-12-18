@@ -1,6 +1,6 @@
 # SLib
 
-Shared library for Lua 5.4 Palworld mods running on UE4SS 4. **API 1.7**. Smart Utility uses this library on Palworld Steam for Windows 1.1 (build 27199634).
+Shared library for Lua 5.4 Palworld mods running on UE4SS 4. **API 1.8**. Smart Utility uses this library on Palworld Steam for Windows 1.1 (build 27199634).
 
 ## Installation
 
@@ -38,7 +38,7 @@ local context = require("SLib.context")
 
 Call the engine on the GameThread. Defer actions from hooks and reread the context before every operation. An unavailable read cannot establish that a slot is empty. Mods exchange strings, counters, and booleans through [ModRef](https://docs.ue4ss.com/v4.0.0/lua-api/classes/mod.html). UObjects stay in their original Lua state.
 
-Version 1.7 preserves the version 1.6 calls. Each Lua state can clear its own `set_busy` or `block_resize` flag independently. For a new integration, use `inventory.session(owner, ctx)` or the session provided by `inventory_view`. Coordination requires sequential calls on the GameThread. The stock reader selects one total for the active player.
+Version 1.8 adds [declarative slots and collapsible grids](docs/INVENTORY.md#declare-slots-and-a-collapsible-grid), a compact second position and reservation diagnostics. Existing 1.6 and 1.7 calls remain supported. Each Lua state can clear its own `set_busy` or `block_resize` flag independently. For a new integration, use `inventory.session(owner, ctx)` or the session provided by `inventory_view`. Coordination requires sequential calls on the GameThread. The stock reader selects one total for the active player.
 
 To reuse the style of an open screen, set `ui.screen`, `ui.team`, and `ui.design` (with `width` and `height`), then set `ui.head = pal_ui.party_head(ui)`. Call `party_backdrop(ui)` in the Palbox and `party_header(ui, title)` on both screens. The models returned by `party_head` and `card_style` belong to the current screen. Read them again each time it opens and release the widgets when switching worlds.
 

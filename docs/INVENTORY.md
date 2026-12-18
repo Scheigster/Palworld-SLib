@@ -1,6 +1,34 @@
-# Shared Inventory with SLib 1.7
+# Shared Inventory with SLib 1.8
 
-Install one copy of SLib. Check that `version.major == 1` and `version.minor >= 7` before loading this API. Each mod runs in its own Lua state. Call the engine and update reservations on the GameThread.
+Install one copy of SLib. Check that `version.major == 1` and `version.minor >= 8` before loading this API. Each mod runs in its own Lua state. Call the engine and update reservations on the GameThread.
+
+## Declare Slots and a Collapsible Grid
+
+The [independent demo](../tools/inventory_demo.lua) uses only public SLib calls. Run it from a separate Lua state with SLib on the module path. It creates no containers, transfers no items and records no save data. In a mod, replace the demo factory with the same `view.declare` call and a unique owner.
+
+```lua
+local context = require("SLib.context")
+local demo = dofile(demo_path)
+local panel = demo(function(key, ui) print("Selected " .. key) end)
+local function refresh()
+    local ctx = context.get_context()
+    if not ctx or not ctx.pc.bShowMouseCursor then return panel.close() end
+    panel.poll(ctx, false, refresh)
+end
+```
+
+Call `refresh` from the mod's existing GameThread poll and `panel.close()` on map departure. Use one controller per Lua state. Each entry in `slots` specifies a distinct equipment `row`, a short `title`, a unique `key` and an `empty_icon` (Palworld static item ID). A slot with a `grid` toggles its contents on click. Give the grid its own row and title, and one to nine keyed items with empty icons. The grid occupies a single section, with up to three tiles per side. Folding releases its row. Quick Stack retires all sections. A button click is deferred out of ProcessEvent and checked against the live session and mounted cell before `activate(key, ui)` runs.
+
+Omitting `read` creates a static preview with dimmed icons. For live content, supply `read(ui)` as below. Set a fresh `ui.state` with a static item ID for each occupied key and `false` for each confirmed empty key, including the toggle. Missing values hide the view. Change the signature whenever binding or content changes. These buttons select keys. For native item gestures, use the lower-level controller below. Validate live endpoints before any gameplay action.
+
+```lua
+local function read(ui)
+    local snapshot, revision = read_inventory(ui.ctx)
+    if not snapshot or not revision then return nil, "Inventory unavailable" end
+    ui.state = snapshot
+    return revision
+end
+```
 
 ## Display a Slot
 
@@ -47,7 +75,7 @@ return attach
 - Create the controller once. The mod keeps its own loop. Call `refresh()` periodically even without a notification, and call `panel.close()` when leaving the map. Smart Utilities checks every 900 ms outside inventory and every 150 ms while it is open. It skips a full read when `panel.idle()` is sufficient.
 - `watch` prioritizes `Setup` before the first render, even when the cursor is hidden. It defers mounting through `ProcessEvent` when available and through `EngineTick` otherwise. A `"pending"` response triggers one retry. Pass a third argument `defer(fn, setup)` to wrap `view.defer` in the mod's error handler.
 - `poll(ctx, busy, refresh, page, ...)` validates the local page. Without a candidate page, it looks for the visible tab. Extra arguments go to `read(ui, ...)`. Return a new `ui.state` table on every read so previous snapshots stay intact. If a read is unavailable, the view hides the slots. Quick Stack suspends the view, releases the rows, and cancels input.
-- Rows 1 through 4 correspond to `Head`, `Body`, `Shield`, and `Glider`. The first mod to reserve a row keeps it until release. Other mods draw their available rows and retry on the next poll. The fallback layout uses the same reservation. A native section inherits its parent's transform. On the fallback canvas, only the artwork scales, and the clickable area uses the measured size.
+- Rows 1 through 4 correspond to `Head`, `Body`, `Shield`, and `Glider`. The first requester keeps the normal position. The second uses a compact section between the bag and weapons. A third waits. Each full poll retries missing positions and moves a secondary section back when the primary becomes free. A press, drag or pending action delays repositioning. `ui.claimed[row]` indicates either position and `ui.columns[row]` is 1 or 2. Only the primary should capture QuickEquip. A native section inherits its parent's transform. On the fallback canvas, only the artwork scales, and the clickable area uses the measured size.
 - If the native button is unavailable, use the optional fourth argument to `view.cell`, a `fallback(ui, cell)` function. Draw in `cell.art` at 92 × 92, attach the button to `cell.outer`, and return the button and its CanvasPanelSlot. `highlight(cell)` handles focus, `changed(ui, cell)` requests a redraw, and `mounted(ui, source)` supports diagnostics. Buttons created by `SLib.widgets.button` with the same `ui` are unregistered when the view is unmounted.
 
 ## Add Interactions
@@ -88,6 +116,22 @@ Here, `request` runs synchronously. For a deferred transfer, hold the reservatio
 - Version 1.6 calls `set_busy(bool)` and `block_resize(bool)` remain global and independent per Lua state. Reads without a context aggregate all owners. Legacy writes do not signal the end of a session automatically. Release each guard explicitly.
 - Only scalar values pass through ModRef. The registry uses sequential reads and writes on the GameThread. Its guarantees depend on mods following the protocol on that thread.
 - `local withdraw = require("SLib.sphere_stock").publish("Example.stock", ctx)` publishes a total that includes the bag. The reader uses the most recent provider for the session. Withdrawing it reactivates the previous provider. For deferred cancellation, call `withdraw()` if available to withdraw that specific generation. The legacy `publish("Example.stock", nil)` form withdraws the module's current publication in its Lua state.
+
+## Inspect Reservations
+
+```lua
+local d = inventory.diagnostics(ctx)
+for _, c in ipairs(d.claims) do print(c.owner, c.resource) end
+for _, r in ipairs(d.refusals) do
+    print(r.owner, r.resource, r.reason, r.blocker, r.held)
+end
+```
+
+Each call returns fresh Lua tables. Omit `ctx` for all sessions. The `scope` field identifies the session. Legacy owners such as `#2` have global scope `*`. Resources include `resize`, `gesture`, `busy` and `anchor:Head` through `anchor:Glider`. The suffix `:2` is reserved for the compact position. The view handles both positions. For manual placement, `guard:place("Head")` returns 1, 2 or nil. Release the corresponding name with `guard:release("Head")` or `guard:release("Head:2")`.
+
+Refusals retain the last rejected acquisition per requester until its session closes or is replaced. An earlier refusal can coexist with a successful fallback or retry. Check current claims for live occupancy. `claim`, `begin` and `gesture` return false with a reason and, for contention, the blocking owner. The reasons are `occupied`, `running`, `dragging` and `stale`. Superseded sessions return `stale` without writing to the replacement's history. A read-only availability check leaves history intact.
+
+All participating states must run on the GameThread and use distinct stable owner names. ModRef provides no atomic compare-and-swap. Off-thread mutations can lose updates. A mod bypassing SLib can still overlap a section or handle the same input. A consumer that stops polling must close its controller to release its claims.
 
 ## Unreal Objects and the Save Registry
 

@@ -100,6 +100,8 @@ def test_equipment_section_tracks_the_adjacent_row_without_scaling_its_font():
             function o:SetFont(v) self.Font=v end
             function o:SetColorAndOpacity(v) self.ColorAndOpacity=v end
             function o:SetBrush(v) self.Brush=v end
+            function o:SetRenderTransformPivot(p) self.pivot=p end
+            function o:SetRenderScale(v) self.scale=v.X end
             function o:SetWidthOverride(v) self.w=v end
             function o:SetHeightOverride(v) self.h=v end
             function o:SetSize(v) self.Size=v end
@@ -133,6 +135,9 @@ def test_equipment_section_tracks_the_adjacent_row_without_scaling_its_font():
         local pal=require("SLib.pal_ui")
         local panel=assert(pal.equipment_section(ui,ref,"Axe",button))
         assert(panel.parent==canvas and panel.bounds[1]==362 and panel.bounds[2]==264)
+        local second=assert(pal.equipment_section(ui,ref,"Grid",widget("Button"),2))
+        assert(second.bounds[1]==-72 and second.bounds[1]+88*second.scale < 0)
+        assert(second.scale==0.76 and second.pivot.X==0)
         local title=panel.children[1].children[2]
         assert(title.kind=="BP_PalTextBlock_C" and title.Font==source.Font and title.text=="Axe")
         assert(title.Slot.Padding.Top==-12 and title.Slot.VerticalAlignment==2)

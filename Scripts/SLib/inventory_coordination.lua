@@ -35,7 +35,38 @@ local function claims()
     return (get(registry) or ""):gmatch("(%S+) (%S+) (%S+)\n")
 end
 
+local refusals = prefix .. "refusals"
+local function record(self, resource, reason, blocker, held)
+    local previous = get(refusals) or ""
+    local row = reason and table.concat({self.owner, self.scope, resource, reason,
+        blocker or self.owner, held or resource}, " ") .. "\n" or ""
+    local other = previous:gsub("(%S+) [^\n]+\n", function(owner)
+        if owner == self.owner then return "" end
+    end)
+    if other .. row ~= previous then put(refusals, other .. row) end
+    return false, reason, blocker
+end
+
+function shared.diagnostics(ctx)
+    local scope = ctx and assert(shared.identity(ctx), "Missing inventory session identity")
+    local result = { claims = {}, refusals = {} }
+    for owner, key, name in claims() do
+        if not scope or key == "*" or key == scope then
+            table.insert(result.claims, {owner=owner, scope=key, resource=name})
+        end
+    end
+    for owner, key, name, reason, blocker, held in
+        (get(refusals) or ""):gmatch("(%S+) (%S+) (%S+) (%S+) (%S+) (%S+)\n") do
+        if not scope or key == scope then
+            table.insert(result.refusals, {owner=owner, scope=key, resource=name,
+                reason=reason, blocker=blocker, held=held})
+        end
+    end
+    return result
+end
+
 local function update(self, resource, enabled)
+    if not resource then record(self) end
     local rows, busy, resize = {}, false, false
     local function add(owner, scope, name)
         rows[#rows + 1] = owner .. " " .. scope .. " " .. name .. "\n"
@@ -58,7 +89,7 @@ end
 local function conflict(self, resource)
     for owner, scope, name in claims() do
         if owner ~= self.owner and (scope == "*" or scope == self.scope) then
-            if name == resource or (resource == "busy" and name == "gesture") then return true end
+            if name == resource or (resource == "busy" and name == "gesture") then return owner, name end
         end
     end
     return false
@@ -68,8 +99,21 @@ function session:available()
     return self:current() and not self.running and not conflict(self, "busy")
 end
 
+local function acquire(self, resource)
+    if not self:current() then return false, "stale" end
+    local anchor = resource:find("^anchor:")
+    if not anchor then
+        if self.running then return record(self, resource, "running", self.owner, "busy") end
+        if self.dragging then return record(self, resource, "dragging", self.owner, "gesture") end
+    end
+    local owner, held = conflict(self, anchor and resource or "busy")
+    if owner then return record(self, resource, "occupied", owner, held) end
+    return true
+end
+
 function session:begin()
-    if self.dragging or not self:available() then return false end
+    local ok, reason, owner = acquire(self, "busy")
+    if not ok then return false, reason, owner end
     update(self, "busy", true)
     self.running = true
     return true
@@ -81,7 +125,11 @@ function session:finish()
 end
 
 function session:gesture(active)
-    if not self:current() or (active and (self.dragging or not self:available())) then return false end
+    if not self:current() then return false, "stale" end
+    if active then
+        local ok, reason, owner = acquire(self, "gesture")
+        if not ok then return false, reason, owner end
+    end
     self.dragging = active
     update(self, "gesture", active)
     return true
@@ -90,13 +138,32 @@ end
 function session:claim(anchor)
     assert(anchor:match("^[%w_.:-]+$"))
     local name = "anchor:" .. anchor
-    if not self:current() or conflict(self, name) then return false end
-    update(self, name, true)
+    local ok, reason, owner = acquire(self, name)
+    if not ok then return false, reason, owner end
+    if not self.anchors[anchor] then
+        update(self, name, true)
+        self.anchors[anchor] = true
+    end
     return true
 end
 
+function session:place(anchor)
+    if not self:current() then return nil, "stale" end
+    local fallback = anchor .. ":2"
+    if self:claim(anchor) then
+        self:release(fallback)
+        return 1
+    end
+    local ok, reason, owner = self:claim(fallback)
+    if ok then return 2 end
+    return nil, reason, owner
+end
+
 function session:release(anchor)
-    if self:current() then update(self, "anchor:" .. anchor, false) end
+    if self.anchors[anchor] and self:current() then
+        update(self, "anchor:" .. anchor, false)
+        self.anchors[anchor] = nil
+    end
 end
 
 function session:block_resize(active)
@@ -104,7 +171,7 @@ function session:block_resize(active)
 end
 
 function session:resize_blocked()
-    return not self:current() or conflict(self, "resize")
+    return not self:current() or not not conflict(self, "resize")
 end
 
 function session:close()
@@ -116,7 +183,7 @@ function shared.session(owner, ctx)
     assert(owner:match("^[%a_][%w_.-]*$"))
     local scope = assert(shared.identity(ctx), "Missing inventory session identity")
     local key = prefix .. "session." .. owner
-    local self = setmetatable({ owner = owner, scope = scope, key = key, id = shared.next_id() }, session)
+    local self = setmetatable({ owner = owner, scope = scope, anchors = {}, key = key, id = shared.next_id() }, session)
     put(key, self.id)
     update(self)
     return self
@@ -136,7 +203,7 @@ function shared.set_busy(active) flag("busy", active) end
 local function blocked(key, resource, ctx)
     if get(key) ~= true then return false end
     local scope = shared.identity(ctx)
-    return not scope or conflict({ scope = scope }, resource)
+    return not scope or not not conflict({ scope = scope }, resource)
 end
 
 function shared.busy(ctx) return blocked(legacy_busy, "busy", ctx) end

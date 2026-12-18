@@ -182,9 +182,174 @@ def test_views_share_one_anchor_and_retire_pending_input(state, order):
         """, name)
     a, b, c = (mods[name] for name in order)
     a.execute("assert(cell, 'cell') hooks.click(button) assert(queued, 'click')")
-    b.execute("assert(not cell and api.busy())")
+    b.execute("assert(cell and cell.column==2 and api.busy()) hooks.click(button) assert(not queued)")
+    assert b.eval("cell.x + panel.active_page().rows[1].w") <= a.eval("cell.x")
+    b.execute("""
+        old=cell poll() assert(old==cell)
+        local ui=panel.active_page()
+        local mouse={X=cell.x+cell.w/2,Y=cell.y+cell.w/2}
+        ui.lib=ui.slate
+        function ui.lib:GetMousePositionOnViewport() return mouse end
+        local target=require("SLib.inventory_layout").target
+        assert(target(ui)==cell)
+        mouse.X=cell.x+cell.w+1
+        assert(not target(ui,function() return true end))
+    """)
     c.execute("assert(not cell and api.busy())")
     a.execute("panel.close() queued() assert(not cell.panel.parent and calls==0)")
-    b.execute("poll() assert(cell and not api.busy()) hooks.click(button) ctx.pawn_id=9 queued() assert(calls==0)")
+    b.execute("poll() assert(cell.column==1 and not old.panel.parent and not api.busy()) hooks.click(button) ctx.pawn_id=9 queued() assert(calls==0)")
     b.execute("poll()")
     c.execute("poll() assert(cell) hooks.click(button) queued() assert(calls==1)")
+
+
+def test_diagnostics_explain_contention_across_states_and_clear_on_release(state):
+    owner, peer, observer = state(), state(), state()
+    owner.execute('s=api.session("Tools",ctx) assert(s:claim("Head") and s:gesture(true))')
+    peer.execute('s=api.session("Grid",ctx) assert(not s:claim("Head"))')
+    observer.execute("""
+        local d=api.diagnostics(ctx)
+        assert(#d.claims==2 and #d.refusals==1)
+        local r=d.refusals[1]
+        assert(r.owner=="Grid" and r.resource=="anchor:Head" and r.blocker=="Tools")
+        assert(r.reason=="occupied" and r.held=="anchor:Head")
+        ctx.pawn_id=9
+        assert(#api.diagnostics(ctx).claims==0 and #api.diagnostics(ctx).refusals==0)
+    """)
+    peer.execute('assert(not s:begin())')
+    observer.execute("""
+        local r=api.diagnostics().refusals[1]
+        assert(r.resource=="busy" and r.held=="gesture" and r.blocker=="Tools")
+    """)
+    owner.execute('s:close()')
+    peer.execute('assert(s:begin()) assert(not s:begin())')
+    observer.execute('assert(api.diagnostics().refusals[1].reason=="running")')
+    peer.execute('next=api.session("Grid",ctx) assert(not s:claim("Head"))')
+    observer.execute('assert(#api.diagnostics().claims==0 and #api.diagnostics().refusals==0)')
+
+
+@pytest.mark.parametrize("first,second", [("Tools", "Grid"), ("Grid", "Tools")])
+def test_second_view_keeps_its_column_until_primary_is_free(state, first, second):
+    a, b, c = state(), state(), state()
+    for runtime, name in zip((a, b, c), (first, second, "Third")):
+        runtime.execute("s=api.session(...,ctx)", name)
+    a.execute('assert(s:place("Head")==1)')
+    b.execute('assert(s:place("Head")==2 and s:place("Head")==2)')
+    c.execute('assert(not s:place("Head") and #api.diagnostics(ctx).claims==2)')
+    a.execute('s:close()')
+    b.execute('assert(s:place("Head")==1 and #api.diagnostics(ctx).claims==1)')
+    c.execute('assert(s:place("Head")==2)')
+    b.execute('s:close()')
+    c.execute('s:close() assert(#api.diagnostics().claims==0)')
+
+
+@pytest.fixture
+def screen(state):
+    lua = state()
+    lua.execute("""
+        local next_id=0
+        local function widget()
+            next_id=next_id+1
+            local w={id=next_id}
+            function w:IsValid() return true end
+            function w:GetAddress() return self.id end
+            function w:IsVisible() return true end
+            function w:GetParent() return self.parent end
+            function w:RemoveFromParent() self.parent=nil end
+            function w:AddChildToCanvas(child)
+                child.parent=self
+                local slot=widget()
+                child.slot=slot
+                return slot
+            end
+            function w:SetAnchors() end
+            function w:SetAlignment() end
+            function w:SetSize(v) self.width=v.X end
+            function w:SetPosition(v) self.x,self.y=v.X,v.Y end
+            function w:SetRenderOpacity(v) self.opacity=v end
+            function w:SetBrushFromSoftTexture(icon) icons[icon]=true end
+            return w
+        end
+        ctx.pc=widget()
+        page=widget()
+        page.WidgetTree=widget()
+        page.WidgetTree.RootWidget=widget()
+        function page:GetOwningPlayer() return ctx.pc end
+        function page.WidgetTree.RootWidget:GetClass() return self end
+        function page.WidgetTree.RootWidget:GetFName() return "CanvasPanel" end
+        function page.WidgetTree.RootWidget:GetCachedGeometry() return {} end
+        function FindAllOf() return {page} end
+        function FindFirstOf()
+            local mgr=widget()
+            function mgr:GetStaticItemData(id) return {IsValid=self.IsValid,IconTexture=id} end
+            return mgr
+        end
+        function StaticFindObject()
+            local lib=widget()
+            function lib:GetLocalSize() return {X=1920,Y=1080} end
+            function lib:Create() return widget() end
+            return lib
+        end
+        function StaticConstructObject() return widget() end
+        function FName(id) return id end
+        function RegisterHook(path,fn) if path:find("CommonButtonBaseClicked") then click=fn end end
+        function ExecuteInGameThread(fn) queued=fn end
+        require("SLib.context").get_context=function() return ctx end
+        icons,events={},{}
+        function poll() panel.poll(ctx,false,poll) end
+    """)
+    return lua
+
+
+def test_dynamic_slot_needs_positive_evidence_of_emptiness(screen):
+    screen.execute("""
+        local view=require("SLib.inventory_view")
+        panel=view.declare({
+            owner="Example",
+            slots={{row=1,title="Reserve",key="slot",empty_icon="PalSphere"}},
+            read=function(ui) ui.state={slot=value} return tostring(value) end,
+        })
+        poll()
+        assert(not next(icons) and #api.diagnostics(ctx).claims==0)
+        value=false
+        poll()
+        assert(icons.PalSphere)
+        icons={}
+        value="PalSphere_Mega"
+        poll()
+        assert(icons.PalSphere_Mega and not icons.PalSphere)
+        local old=panel.active_page().cells[1]
+        value=nil
+        poll()
+        assert(not old.panel.parent and #api.diagnostics(ctx).claims==0)
+    """)
+
+
+def test_declarative_consumer_releases_grid_and_ignores_stale_clicks(screen):
+    screen.execute("""
+        panel=dofile(scripts .. "/../tools/inventory_demo.lua")(function(key) table.insert(events,key) end)
+        poll()
+        local ui=panel.active_page()
+        assert(#ui.cells==2 and icons.PalSphere)
+        function press(w) click(w) queued() end
+        press(ui.by_row[1].btn)
+        assert(events[1]=="reserve")
+        press(ui.by_row[2].btn)
+        local grid=assert(ui.by_row[3])
+        assert(#grid.tiles==4 and icons.PalSphere_Giga and #api.diagnostics(ctx).claims==3)
+        assert(grid.tiles[1].btn.slot.width <= grid.tiles[2].btn.slot.x)
+        for i,tile in ipairs(grid.tiles) do
+            press(tile.btn)
+            assert(events[i+1]=="sample"..i)
+        end
+        click(grid.tiles[1].btn)
+        local stale=queued
+        press(ui.by_row[2].btn)
+        stale()
+        assert(#events==5 and not ui.by_row[3] and #api.diagnostics(ctx).claims==2)
+        click(ui.by_row[1].btn)
+        ctx.pawn_id=9
+        queued()
+        assert(#events==5)
+        panel.close()
+        assert(#api.diagnostics().claims==0)
+    """)

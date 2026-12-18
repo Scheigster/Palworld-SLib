@@ -194,13 +194,15 @@ function layout.target(ui, dragged_role)
     local pos, origin = canvas_position(ui)
     if pos then
         for _, c in ipairs(ui.cells) do
-            local w = ui.rows[c.row].w
+            local w = c.w or ui.rows[c.row].w
             -- Only a compatible drop gets extra room. The equipment column
             -- starts 0.34 cell widths away and keeps its own mouse events.
-            local compatible = dragged_role == c.role
+            local compatible = dragged_role ~= nil and dragged_role == c.role
                 or (type(dragged_role) == "function" and dragged_role(c.role))
             local pad = compatible and w * 0.25 or 0
-            if c.x and pos.X >= c.x - pad and pos.X < c.x + w + pad
+            -- The narrow strip between the bag and weapons has no horizontal margin.
+            local horizontal = c.column == 2 and 0 or pad
+            if c.x and pos.X >= c.x - horizontal and pos.X < c.x + w + horizontal
                 and pos.Y >= c.y - pad and pos.Y < c.y + w + pad then
                 return c, ("%s x=%.1f y=%.1f"):format(origin, pos.X, pos.Y)
             end
@@ -222,6 +224,21 @@ end
 -- Only round in the designer canvas. Measured screen coordinates include DPI.
 local function equipment_offset(width)
     return width * 102 / 76
+end
+
+-- Steam 1.1: 72 units to the left of the weapon column are clear. A
+-- second full-size neighbour would cover the character preview.
+local compact = 0.76
+function layout.section_position(row, column)
+    if column ~= 2 then return row.neighbour_x, row.y, 1 end
+    return row.x - 536 * row.w / 76, row.y + (1 - compact) * 28 * row.w / 76, compact
+end
+
+function layout.cell_bounds(row, column)
+    if column ~= 2 then return row.neighbour_x or row.x - 1.5 * row.w, row.w end
+    -- Measured buttons are inset 12 units from the section's left edge.
+    local offset = row.neighbour_x and (536 + 12 * (1 - compact)) / 76 or 7.2
+    return row.x - offset * row.w, compact * row.w
 end
 
 local function native_rows(ui)

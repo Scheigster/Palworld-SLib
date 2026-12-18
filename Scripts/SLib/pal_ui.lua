@@ -208,7 +208,7 @@ end
 
 -- Each equipment row is a designer-built VerticalBox, not a standalone
 -- blueprint. Rebuild only its layout, keeping the live button and its bindings.
-function pal.equipment_section(ui, ref, title, button)
+function pal.equipment_section(ui, ref, title, button, column)
     local canvas = safe(function() return ui.page.Canvas_EquipmentSlots end)
     local row = layout.equipment_row(canvas, ref)
     if not row or not valid(button) then return end
@@ -248,7 +248,12 @@ function pal.equipment_section(ui, ref, title, button)
             box_slot(header:AddChildToHorizontalBox(child), source.Slot)
         end
         if not label then return end
-        if not valid(add(canvas, panel, row.neighbour_x, row.y, row.bounds.X, row.bounds.Y, 50)) then return end
+        local x, y, scale = layout.section_position(row, column)
+        if scale ~= 1 then
+            panel:SetRenderTransformPivot({ X = 0, Y = 0 })
+            panel:SetRenderScale({ X = scale, Y = scale })
+        end
+        if not valid(add(canvas, panel, x, y, row.bounds.X, row.bounds.Y, 50)) then return end
         local ok, slot = pcall(function() return size:AddChild(button) end)
         if ok and valid(slot) then return panel end
         panel:RemoveFromParent()
