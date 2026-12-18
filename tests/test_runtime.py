@@ -80,7 +80,7 @@ def test_inventory_notifications_target_only_the_visible_local_page():
     """)
 
 
-def test_native_inventory_button_displays_resident_texture_while_native_load_is_pending():
+def test_native_inventory_button_leaves_pending_icon_to_native_setup():
     lua = LuaRuntime()
     lua.globals().path = (ROOT / "Scripts").as_posix()
     lua.execute("""
@@ -102,22 +102,14 @@ def test_native_inventory_button_displays_resident_texture_while_native_load_is_
             if p==path then return texture end
             if p:find("WBP_PalInGameMenuItemSlotButton_C") then return obj({}) end
         end
-        local count=0
-        function image:SetBrushFromTexture(t, resize)
-            assert(t==texture and not resize)
-            count=count+1
+        function image:SetBrushFromTexture(t)
+            self.Brush.ResourceObject=t
         end
-        local function create()
-            assert(inventory.inventory_button(ui, function() return slot end)==btn)
-        end
-        create()
-        assert(count==1)
-        image.Brush.ResourceObject=obj({})
-        create()
-        image.Brush.ResourceObject=nil
-        texture=nil
-        create()
-        assert(count==1)
+        local button=inventory.inventory_button(ui, function() return slot end)
+        assert(button==btn and button.MyItemSlotWidget.targetSlot==slot)
+        -- The UObject is discoverable before its render resource exists.
+        assert(StaticFindObject(path):IsValid())
+        assert(image.Brush.ResourceObject==nil, "published an icon before native completion")
     """)
 
 
