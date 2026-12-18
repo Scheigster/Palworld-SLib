@@ -35,8 +35,25 @@ local function identity(handle, param)
     if key and key ~= "0-0-0-0" then return key end
 end
 
+---@class SLib.Pal
+---@field handle SLib.Object
+---@field slot_index integer Zero based
+---@field stable_id string InstanceId
+---@field species_id string
+---@field display_name string
+---@field level number
+---@field rank? number
+---@field expedition boolean
+---@field dead boolean
+---@field passives? string[]
+
+---@param handle SLib.Object?
+---@param idx integer
+---@param with_passives? boolean
+---@return SLib.Pal?
 function pals.read(handle, idx, with_passives)
     if not is_valid(handle) then return end
+    ---@cast handle SLib.Object
     local param = safe(function() return handle:TryGetIndividualParameter() end)
     if not is_valid(param) then
         return nil
@@ -66,10 +83,15 @@ local function fraction(value, maximum)
     if value and maximum and maximum > 0 and value >= 0 then return math.min(value / maximum, 1) end
 end
 
+---@generic T
+---@param pal SLib.Pal?
+---@param extract fun(parameter: SLib.Object, handle: SLib.Object): T
+---@return T?
 function pals.details(pal, extract)
     if not pal or not pal.stable_id or not is_valid(pal.handle) then return end
     local param = safe(function() return pal.handle:TryGetIndividualParameter() end)
     if not is_valid(param) or identity(pal.handle, param) ~= pal.stable_id then return end
+    ---@cast param SLib.Object
     return safe(function() return extract(param, pal.handle) end)
 end
 
@@ -103,6 +125,11 @@ local function at(container, idx)
     if is_valid(handle) then return slot, handle end
 end
 
+---@param container SLib.Object
+---@param idx integer
+---@param with_passives? boolean
+---@return SLib.Object? slot Missing means unavailable
+---@return SLib.Pal? pal Missing with a valid slot means empty
 function pals.inspect(container, idx, with_passives)
     local slot, handle = at(container, idx)
     if not handle then return slot, nil end
@@ -110,6 +137,12 @@ function pals.inspect(container, idx, with_passives)
     if pal then return slot, pal end
 end
 
+---@param container SLib.Object
+---@param hint integer?
+---@param id string
+---@return SLib.Object? slot
+---@return SLib.Object? handle
+---@return integer? index
 function pals.find(container, hint, id)
     if not id or not is_valid(container) then return end
     local function match(index)

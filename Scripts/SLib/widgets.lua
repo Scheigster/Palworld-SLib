@@ -29,11 +29,23 @@ local function get_font_object()
     return nil
 end
 
+-- Only engine classes and the library's own button class are shared across trees.
+local classes = {}
+local function find_class(path)
+    local cached = classes[path]
+    if is_valid(cached) then return cached end
+    local cls = safe(function() return StaticFindObject(path) end)
+    if is_valid(cls) and (path:match("^/Script/UMG%.") or path == SMALL_BTN_CLASS) then
+        classes[path] = cls
+    end
+    return cls
+end
+
 function widgets.construct(tree, class_path)
     if not is_valid(tree) then
         return nil
     end
-    local cls = safe(function() return StaticFindObject(class_path) end)
+    local cls = find_class(class_path)
     if not is_valid(cls) then
         return nil
     end
@@ -53,13 +65,13 @@ local function set_button_text(btn, text)
 end
 
 function widgets.blueprint(pc, asset)
-    local lib = safe(function() return StaticFindObject(WIDGET_LIB_PATH) end)
+    local lib = find_class(WIDGET_LIB_PATH)
     if not is_valid(lib) or not is_valid(pc) then return end
     local path = asset .. "." .. asset:match("[^/]+$") .. "_C"
-    local cls = safe(function() return StaticFindObject(path) end)
+    local cls = find_class(path)
     if not is_valid(cls) then
         pcall(function() LoadAsset(asset) end)
-        cls = safe(function() return StaticFindObject(path) end)
+        cls = find_class(path)
     end
     if is_valid(cls) then return safe(function() return lib:Create(pc, cls, pc) end) end
 end

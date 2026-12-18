@@ -1,3 +1,4 @@
+local i18n = require("SLib.i18n")
 local menu = {}
 
 local function read(path)
@@ -51,7 +52,7 @@ function menu.open(name, root, config, log, culture, settings, schema, technical
     local function refresh(bindings)
         native = bindings or native
         local locale = cfg.language == "auto" and culture and culture() or cfg.language
-        local lang = locale:lower():sub(1, 2) == "fr" and "fr" or "en"
+        local lang = i18n.language(locale) == "fr" and "fr" or "en"
         if not writers then return lang end
         local conflicts, signature = nil, lang
         if schema.conflicts then conflicts, signature = schema.conflicts(lang, selected, native) end

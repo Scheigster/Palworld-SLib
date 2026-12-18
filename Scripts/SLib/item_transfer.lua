@@ -1,10 +1,18 @@
+---@class SLib.Transfer
+---@field read fun(): table?, SLib.Send?
 local transfer = {}
 transfer.__index = transfer
 
+---@alias SLib.Send fun(source: table, target: table, count: integer, swap: boolean?)
+---@param read fun(): table?, SLib.Send?
+---@return SLib.Transfer
 function transfer.new(read)
     return setmetatable({read = read}, transfer)
 end
 
+---@param plan table
+---@param validate fun(snapshot: table, plan: table, after: boolean): boolean
+---@return table? ticket
 function transfer:stage(plan, validate)
     if self.pending or self.uncertain then return end
     plan.ticket, plan.validate = {}, validate
@@ -25,6 +33,8 @@ local function checked(read, plan, after)
     if after and view and plan.validate(view, plan, false) then return "pending" end
 end
 
+---@param ticket table
+---@return boolean? sent
 function transfer:dispatch(ticket)
     local plan = self.pending
     if not self:cancel(ticket) then return end
@@ -41,6 +51,10 @@ function transfer:dispatch(ticket)
     return true
 end
 
+---@param ticket table
+---@param more? boolean
+---@return integer? count
+---@return 'pending'|'uncertain'|nil reason
 function transfer:confirm(ticket, more)
     local plan = self.sent
     if not plan or plan.ticket ~= ticket then return end

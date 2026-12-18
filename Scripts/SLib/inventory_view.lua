@@ -149,8 +149,11 @@ function view.new(options)
         if active and (scope ~= active.session.scope or ctx.holder_id ~= active.holder
             or not active.session:current() or not layout.find_page(ctx.pc, active.page)) then inventory.close() end
         if candidate then
-            if not layout.find_page(ctx.pc, candidate) then return end
-            if active and address(active.page) ~= address(candidate) then inventory.close() end
+            -- The active page passed the same ownership and visibility check above.
+            if not active or address(active.page) ~= address(candidate) then
+                if not layout.find_page(ctx.pc, candidate) then return end
+                if active then inventory.close() end
+            end
             if active and active.signature and address(active.pc) == address(ctx.pc) then return end
         end
         if not active then
@@ -219,6 +222,59 @@ function view.new(options)
     return inventory
 end
 
+---@class SLib.Tile
+---@field key string
+---@field title? string
+---@field empty_icon? string
+
+---@alias SLib.Row 1|2|3|4
+---@class SLib.Grid
+---@field row SLib.Row
+---@field title string
+---@field items SLib.Tile[] One to nine entries
+
+---@class SLib.Slot : SLib.Tile
+---@field row SLib.Row
+---@field title string
+---@field grid? SLib.Grid
+
+---@class SLib.Page
+---@field ctx SLib.Context
+---@field page SLib.Object
+---@field pc SLib.Object
+---@field claimed table<integer, boolean>
+---@field columns table<integer, integer>
+---@field state table<string, string|false> False means confirmed empty
+---@field [string] any Consumer-specific ephemeral fields
+---@field expanded? integer
+---@field refresh fun()
+
+---@class SLib.Sections
+---@field owner string Unique across mods
+---@field slots SLib.Slot[]
+---@field read? fun(ui: SLib.Page): string?, string? Signature or nil and failure reason
+---@field activate? fun(key: string, ui: SLib.Page)
+---@field context? fun(): SLib.Context?
+---@field report? fun(fmt: string, ...)
+
+---@alias SLib.Capture fun(): string?
+---@alias SLib.Defer fun(run: fun(), setup: boolean?)
+---@alias SLib.Mount fun(page: SLib.Object, setup: boolean?): 'pending'?
+---@class SLib.Panel
+---@field active fun(): boolean
+---@field active_page fun(): SLib.Page?
+---@field watch fun(capture: SLib.Capture, mount: SLib.Mount, defer?: SLib.Defer)
+---@field cancel_mount fun()
+---@field poll fun(ctx: SLib.Context?, busy: boolean, refresh: fun(), candidate?: SLib.Object): 'pending'?
+---@field idle fun(): boolean
+---@field close fun()
+---@field current fun(ui: SLib.Page): boolean?
+---@field live fun(ui: SLib.Page): boolean
+---@field cancel_drag fun()
+
+---Use one panel per Lua state. Pass a refresh callback for Quick Stack.
+---@param options SLib.Sections
+---@return SLib.Panel
 function view.declare(options)
     return require("SLib.inventory_sections").declare(view, options)
 end

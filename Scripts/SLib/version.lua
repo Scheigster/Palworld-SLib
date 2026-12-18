@@ -1,1 +1,1 @@
-return { major = 1, minor = 10 }
+return { major = 1, minor = 11 }

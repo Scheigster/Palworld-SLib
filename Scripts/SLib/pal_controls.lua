@@ -43,6 +43,21 @@ local function fallback_icon(ui, pal, x, y, size)
     return true
 end
 
+---@class SLib.Surface
+---@field tree SLib.Object
+---@field panel SLib.Object
+---@field pc SLib.Object
+---@field actions table<integer, fun()>
+---@field font_source? SLib.Object
+
+---@param ui SLib.Surface
+---@param pal SLib.Pal?
+---@param x number
+---@param y number
+---@param size number
+---@param selected? boolean
+---@param plus? boolean
+---@return SLib.Object?
 local function portrait(ui, pal, x, y, size, selected, plus)
     local slot = native.character_slot(ui, pal and pal.species_id, x, y, size, pal and pal.expedition, plus)
     if selected or not slot then
@@ -137,6 +152,15 @@ local function passive(ui, id, x, y)
     return true
 end
 
+---@param ui SLib.Surface
+---@param title string
+---@param tooltip string?
+---@param x number
+---@param y number
+---@param width number
+---@param height number
+---@param click? fun()
+---@return SLib.Object?
 local function hit_area(ui, title, tooltip, x, y, width, height, click)
     local button = widgets.button(ui, title, click)
     if not valid(button) then return end

@@ -33,6 +33,9 @@ local function replace(module, previous, key, mode)
     published[module] = id
 end
 
+---@param module string
+---@param ctx SLib.Context?
+---@param kind? 'containers'
 function stock.publish(module, ctx, kind)
     if not ModRef or type(module) ~= "string" or not module:match("^%a[%w_]*%.stock$") then return end
     assert(kind == nil or kind == "containers", "Unknown stock provider kind")
@@ -122,6 +125,9 @@ local function collect(owner, module, names)
     if next(seen) then return total end
 end
 
+---@alias SLib.StockReader fun(owner: SLib.Context): table<string, integer>?
+---@param ctx SLib.Context
+---@return SLib.StockReader?
 function stock.reader(ctx)
     local key = identity(ctx)
     if not ModRef or not key then return end

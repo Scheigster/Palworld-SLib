@@ -1,3 +1,6 @@
+---@class SLib.Session
+---@field owner table<string, string|integer>
+---@field pawn integer
 local session = {}
 session.__index = session
 
@@ -6,6 +9,9 @@ local function valid(value)
 end
 
 -- Capture only scalar identities. A party operation need not depend on the Palbox.
+---@param ctx SLib.Context?
+---@param ... string Extra identity fields
+---@return SLib.Session?
 function session.capture(ctx, ...)
     if not ctx or not valid(ctx.pawn_id) then return end
     local owner = {}
@@ -24,9 +30,13 @@ function session:same_owner(ctx)
     return true
 end
 
+---@param ctx SLib.Context?
+---@param alternate_pawn? integer
+---@return boolean
 function session:matches(ctx, alternate_pawn)
-    return self:same_owner(ctx) and (ctx.pawn_id == self.pawn
-        or (valid(alternate_pawn) and ctx.pawn_id == alternate_pawn))
+    if not self:same_owner(ctx) then return false end
+    ---@cast ctx SLib.Context
+    return ctx.pawn_id == self.pawn or (valid(alternate_pawn) and ctx.pawn_id == alternate_pawn)
 end
 
 return session

@@ -13,6 +13,8 @@ local function put(key, value)
     if ModRef then ModRef:SetSharedVariable(key, value) else fallback[key] = value end
 end
 
+---@param ctx SLib.Context?
+---@return string?
 function shared.identity(ctx)
     if ctx and ctx.world and ctx.player and ctx.token and ctx.controller_id and ctx.pawn_id and ctx.box_id then
         local key = table.concat({ctx.world, ctx.player, ctx.token, ctx.controller_id, ctx.pawn_id, ctx.box_id}, ":")

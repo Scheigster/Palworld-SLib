@@ -70,6 +70,32 @@ function adapter.local_controller(param)
     return local_player == true and safe(function() return controller:HasAuthority() end) == true
 end
 
+---UE4SS userdata exposes reflected fields at runtime.
+---@class SLib.Object
+---@field [string] any
+
+---@class SLib.Context
+---@field world string
+---@field player string
+---@field controller_id integer
+---@field pawn_id integer
+---@field token integer Party container address
+---@field box_id integer
+---@field holder_id integer
+---@field pc SLib.Object
+---@field pawn SLib.Object
+---@field player_state SLib.Object
+---@field holder SLib.Object
+---@field otomo_container SLib.Object
+---@field palbox_container SLib.Object
+---@field net_container SLib.Object
+---@field inv_data? SLib.Object
+---@field glider_comp? SLib.Object
+---@field rider_comp? SLib.Object
+
+---Resolve again after deferral. Never persist a context.
+---@return SLib.Context?
+---@return string? reason
 function adapter.get_context()
     local pc
     for _, controller in ipairs(safe(function() return FindAllOf("PalPlayerController") end) or {}) do
@@ -142,6 +168,7 @@ function adapter.get_context()
     }
 end
 
+---@return string
 function adapter.culture()
     local lib = safe(function() return StaticFindObject("/Script/Engine.Default__KismetInternationalizationLibrary") end)
     return is_valid(lib) and to_text(safe(function() return lib:GetCurrentCulture() end)) or "en"

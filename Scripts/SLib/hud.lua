@@ -18,6 +18,12 @@ local function channel(parent, region)
     if address then return "SLib.hud." .. address .. "." .. region end
 end
 
+---@class SLib.Claim
+---@field release fun(self: SLib.Claim)
+
+---@param parent SLib.Object
+---@param region string
+---@return SLib.Claim?
 function hud.claim(parent, region)
     local key = channel(parent, "anchor." .. region)
     if not key or get(key) == true then return end
@@ -57,6 +63,11 @@ function mask:release()
     end)
 end
 
+---@class SLib.Mask : SLib.Claim
+---@field refresh fun(self: SLib.Mask): boolean
+
+---@param row SLib.Object
+---@return SLib.Mask?
 function hud.hide(row)
     local key = channel(row, "hide")
     if not key then return end

@@ -12,7 +12,7 @@ $ModName = "SLib"
 . (Join-Path $PSScriptRoot 'tools\Install-ModDirectory.ps1')
 $options = @{ PalworldDir = $PalworldDir; ModName = $ModName; Link = $Link }
 $modules = @(
-    'color', 'context', 'darn_menu', 'hud_toast', 'inventory',
+    'color', 'context', 'i18n', 'journal', 'json', 'darn_menu', 'hud_toast', 'inventory',
     'inventory_cells', 'inventory_coordination', 'inventory_input', 'inventory_sections', 'inventory_view',
     'inventory_layout', 'item_transfer', 'session', 'pal_ui', 'sphere_stock', 'spheres', 'style', 'ue4ss_read',
     'hud', 'pal_controls', 'pal_picker', 'pal_status', 'pals', 'shortcuts', 'targets', 'version', 'widgets'

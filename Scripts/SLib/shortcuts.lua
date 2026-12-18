@@ -211,6 +211,10 @@ function shortcuts.release(press)
     if press.allowed and not press.used then return press.double and "double" or "single" end
 end
 
+---@param spec string[] Key followed by modifiers
+---@param callback fun()
+---@return boolean
+---@return string?
 function shortcuts.bind(spec, callback)
     local key = Key[spec[1]]
     if not key then return false, "Invalid key" end

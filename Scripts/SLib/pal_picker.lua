@@ -106,6 +106,27 @@ local function clear(ui)
     end
 end
 
+---@class SLib.PickerPolicy
+---@field text SLib.Translate
+---@field get_context fun(): SLib.Context?
+---@field columns fun(pick: table): {key: string, label: string}[]
+---@field search fun(rows: table[], query: string): table[]
+---@field sort fun(rows: table[], column: string, ascending: boolean)
+---@field action fun(ui: table, pick: table, row: table): string?, fun()?
+---@field origin fun(cell: table, pick: table): boolean
+---@field icon? fun(panel: table, pick: table, x: number, y: number, tint: table): boolean?
+---@field party_preview fun(ctx: SLib.Context, pal: SLib.Pal): SLib.Object?, SLib.Object?
+---@field box_preview fun(ctx: SLib.Context, index: integer, id: string): SLib.Object?, SLib.Object?, integer?
+
+---@class SLib.Picker
+---@field draw fun(ui: table, refresh: fun())
+---@field align fun(ui: table)
+---@field update fun(ui: table, redraw?: boolean)
+---@field hover fun(ui: table, choice?: table)
+---@field release fun(ui: table)
+
+---@param policy SLib.PickerPolicy
+---@return SLib.Picker
 local function new(policy)
     local picker = { clear = clear }
     local t = policy.text
