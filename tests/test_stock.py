@@ -410,3 +410,14 @@ def test_two_container_publishers_share_a_bag_and_withdraw_while_reading(state):
         assert(not read(ctx))
         assert(stock.reader(ctx)(ctx).PalSphere==6)
     """)
+
+
+def test_legacy_provider_errors_reach_the_consumer_with_package_path_restored(state):
+    publisher, client = state(), state()
+    publisher.execute('stock.publish("Example.stock",ctx)')
+    client.execute("""
+        local previous = package.path
+        package.loaded["Example.stock"]=function() error("offline") end
+        local ok, err=pcall(stock.reader(ctx),ctx)
+        assert(not ok and err:find("offline") and package.path==previous)
+    """)

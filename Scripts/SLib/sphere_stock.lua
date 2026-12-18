@@ -129,8 +129,8 @@ function stock.reader(ctx)
     if not generation then return end
     return function(owner)
         if key ~= identity(owner) or generation ~= sources(key) then return end
-        local ok, result = pcall(collect, owner, module, names)
-        if ok and key == identity(owner) and generation == sources(key) then return result end
+        local result = collect(owner, module, names)
+        if key == identity(owner) and generation == sources(key) then return result end
     end
 end
 
