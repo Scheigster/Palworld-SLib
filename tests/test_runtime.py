@@ -215,3 +215,27 @@ def test_checked_pair_requires_both_identities_or_a_confirmed_empty_target():
         registered[1]=nil
         assert(b.slot:IsValid() and not check())
     """)
+
+
+def test_session_limits_possession_and_checks_operation_specific_containers():
+    lua = LuaRuntime()
+    lua.globals().path = (ROOT / "Scripts").as_posix()
+    lua.execute("""
+        package.path = path .. "/?.lua"
+        local session = require("SLib.session")
+        local ctx = {world="w", player="p", token=1, controller_id=2, pawn_id=3, holder_id=4, box_id=5}
+        local party = assert(session.capture(ctx, "holder_id"))
+        local edit = assert(session.capture(ctx, "holder_id", "box_id"))
+        for k, v in pairs(ctx) do
+            ctx[k] = nil
+            assert(not edit:matches(ctx) and not session.capture(ctx, "holder_id", "box_id"))
+            ctx[k] = "changed"
+            assert(not edit:matches(ctx))
+            assert(party:matches(ctx) == (k == "box_id"))
+            ctx[k] = v
+        end
+        ctx.pawn_id = 6
+        assert(edit:matches(ctx, 6) and not edit:matches(ctx, 7))
+        ctx.token = 9
+        assert(not edit:matches(ctx, 6))
+    """)

@@ -353,3 +353,60 @@ def test_declarative_consumer_releases_grid_and_ignores_stale_clicks(screen):
         panel.close()
         assert(#api.diagnostics().claims==0)
     """)
+
+
+def test_container_sources_deduplicate_common_and_invalidate_old_readers(state):
+    a, b, client = state(), state(), state()
+    client.execute("""
+        package.loaded["A.stock"] = function()
+            return {PalSphere=7}, {common={PalSphere=5}, pouch={PalSphere=2}}
+        end
+        package.loaded["B.stock"] = function()
+            return {common={PalSphere=bag}, reserve={PalSphere=3}}
+        end
+        bag=5
+    """)
+    a.execute('stock.publish("A.stock",ctx)')
+    b.execute('withdraw=stock.publish("B.stock",ctx,"containers")')
+    client.execute("""
+        read=stock.reader(ctx)
+        assert(read(ctx).PalSphere==10)
+        bag=6
+        assert(not read(ctx))
+        bag=5
+    """)
+    b.execute("withdraw()")
+    client.execute("assert(not read(ctx) and stock.reader(ctx)(ctx).PalSphere==7)")
+    b.execute('stock.publish("B.stock",ctx,"containers")')
+    a.execute('stock.publish("A.stock",nil)')
+    client.execute("assert(stock.reader(ctx)(ctx).PalSphere==8)")
+
+
+def test_opaque_total_cannot_be_safely_augmented(state):
+    a, b, client = state(), state(), state()
+    client.execute("""
+        package.loaded["A.stock"] = function() return {PalSphere=7} end
+        package.loaded["B.stock"] = function() return {common={PalSphere=5}} end
+    """)
+    a.execute('stock.publish("A.stock",ctx)')
+    b.execute('stock.publish("B.stock",ctx,"containers")')
+    client.execute("assert(stock.reader(ctx)(ctx).PalSphere==7)")
+
+
+def test_two_container_publishers_share_a_bag_and_withdraw_while_reading(state):
+    a, b, client = state(), state(), state()
+    a.execute('stock.publish("A.stock",ctx,"containers")')
+    b.execute('retire=stock.publish("B.stock",ctx,"containers")')
+    client.globals().withdraw = lambda: b.execute("retire()")
+    client.execute("""
+        package.loaded["A.stock"] = function() return {bag={PalSphere=2},a={PalSphere=4}} end
+        package.loaded["B.stock"] = function()
+            if retire then withdraw() end
+            return {bag={PalSphere=2},b={PalSphere=1}}
+        end
+        local read=stock.reader(ctx)
+        assert(read(ctx).PalSphere==7)
+        retire=true
+        assert(not read(ctx))
+        assert(stock.reader(ctx)(ctx).PalSphere==6)
+    """)

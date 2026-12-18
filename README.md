@@ -1,6 +1,6 @@
 # SLib
 
-Shared library for Lua 5.4 Palworld mods running on UE4SS 4. **API 1.8**. Smart Utility uses this library on Palworld Steam for Windows 1.1 (build 27199634).
+Shared library for Lua 5.4 Palworld mods running on UE4SS 4. **API 1.9**. Smart Utility uses this library on Palworld Steam for Windows 1.1 (build 27199634).
 
 ## Installation
 
@@ -26,6 +26,7 @@ local context = require("SLib.context")
 
 | Module | Usage |
 | --- | --- |
+| `session`, `item_transfer` | [Capture operation identities, stage a transfer and confirm by observation](docs/SESSIONS.md). |
 | `context` | `get_context()` resolves the local host, the pawn, the containers, and their identities. `menu_open(ctx)` and `culture()` read game state. |
 | `ue4ss_read` | Guarded reads, validity checks, addresses, and cursor coordinates. `viewport(layout, pc)` returns the DPI-adjusted size. `project(layout, pc, point, w, h)` filters out off-screen points. |
 | `widgets`, `style`, `color` | UMG construction, deferred buttons, `style.window(ui, width, height)` with a fallback background, headers, labels, and sRGB conversion. `ui` provides `tree`, `panel`, and `pc`. Call `widgets.release(ui)` when tearing down the buttons. |
@@ -37,6 +38,8 @@ local context = require("SLib.context")
 | `darn_menu`, `hud_toast` | One-time import, registration by mod name, and settings restoration. `connect(root, log, name)` uses the mod's DarnToasts channel and fallback HUD. |
 
 Call the engine on the GameThread. Defer actions from hooks and reread the context before every operation. An unavailable read cannot establish that a slot is empty. Mods exchange strings, counters, and booleans through [ModRef](https://docs.ue4ss.com/v4.0.0/lua-api/classes/mod.html). UObjects stay in their original Lua state.
+
+Version 1.9 adds scoped session checks, deferred transfers and [stock contributions per container](docs/SESSIONS.md#sphere-stock). It retains the native inventory icon loading fix.
 
 Version 1.8 adds [declarative slots and collapsible grids](docs/INVENTORY.md#declare-slots-and-a-collapsible-grid), a compact second position and reservation diagnostics. Existing 1.6 and 1.7 calls remain supported. Each Lua state can clear its own `set_busy` or `block_resize` flag independently. For a new integration, use `inventory.session(owner, ctx)` or the session provided by `inventory_view`. Coordination requires sequential calls on the GameThread. The stock reader selects one total for the active player.
 
