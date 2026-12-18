@@ -1,10 +1,10 @@
-# Inventaire partagé avec SLib 1.7
+# Shared Inventory with SLib 1.7
 
-Installer une seule copie de SLib. Vérifier `version.major == 1` et `version.minor >= 7` avant de charger cette API. Chaque mod exécute son propre Lua. Appeler le moteur et modifier les réservations sur le GameThread.
+Install one copy of SLib. Check that `version.major == 1` and `version.minor >= 7` before loading this API. Each mod runs in its own Lua state. Call the engine and update reservations on the GameThread.
 
-## Afficher une case
+## Display a Slot
 
-Cet exemple affiche en lecture seule un slot fourni par le mod. `read_slot(ctx)` renvoie un slot natif valide et une signature stable qui change avec le conteneur, le slot ou le contenu. `generation()` renvoie un jeton Lua déjà connu du mod, renouvelé à chaque changement de session ou de possession, et `nil` pendant les transitions. Les notifications de création ne doivent pas interroger le moteur pour calculer ce jeton.
+This example displays a read-only slot supplied by the mod. `read_slot(ctx)` returns a valid native slot and a stable signature that changes when the container, slot, or contents change. `generation()` returns a Lua token already known to the mod. Renew it whenever the session or possession changes and return `nil` during transitions. Creation notifications should use the existing token without querying the engine to compute it.
 
 ```lua
 local inventory = require("SLib.inventory")
@@ -44,30 +44,30 @@ end
 return attach
 ```
 
-- Créer le contrôleur une fois. Le mod garde sa boucle. Appeler `refresh()` périodiquement même sans notification et `panel.close()` au départ de la carte. Smart Utilities vérifie toutes les 900 ms hors inventaire, toutes les 150 ms une fois ouvert et saute une lecture complète quand `panel.idle()` suffit.
-- `watch` donne priorité à `Setup` avant le premier rendu, même sans curseur. Il diffère le montage via `ProcessEvent` si disponible, sinon via `EngineTick`. Une réponse `"pending"` entraîne un seul nouvel essai. Passer un troisième argument `defer(fn, setup)` pour envelopper `view.defer` dans le gestionnaire d’erreurs du mod.
-- `poll(ctx, busy, refresh, page, ...)` vérifie la page locale. Sans page candidate, il recherche l’onglet visible. Les arguments supplémentaires vont à `read(ui, ...)`. Retourner une nouvelle table `ui.state` à chaque lecture en conservant les snapshots précédents intacts. Une lecture indisponible masque les cases. Quick Stack suspend la vue, libère les lignes et annule les entrées.
-- Les lignes 1 à 4 correspondent à `Head`, `Body`, `Shield`, `Glider`. Le premier mod qui réserve une ligne la garde jusqu’à sa libération. Les autres dessinent leurs lignes disponibles et réessaient au prochain poll. La géométrie de secours utilise la même réservation. Une section native hérite du transform du parent. Sur canvas de secours, seul le dessin est mis à l’échelle et la zone cliquable prend la taille mesurée.
-- Si le bouton natif manque, le quatrième argument facultatif de `view.cell` est une fonction `fallback(ui, cell)`. Dessiner dans `cell.art` sur 92 × 92, attacher le bouton à `cell.outer` et renvoyer le bouton et son CanvasPanelSlot. `highlight(cell)` gère le focus, `changed(ui, cell)` demande un nouveau dessin, `mounted(ui, source)` permet le diagnostic. Les boutons créés par `SLib.widgets.button` avec le même `ui` sont désinscrits au démontage.
+- Create the controller once. The mod keeps its own loop. Call `refresh()` periodically even without a notification, and call `panel.close()` when leaving the map. Smart Utilities checks every 900 ms outside inventory and every 150 ms while it is open. It skips a full read when `panel.idle()` is sufficient.
+- `watch` prioritizes `Setup` before the first render, even when the cursor is hidden. It defers mounting through `ProcessEvent` when available and through `EngineTick` otherwise. A `"pending"` response triggers one retry. Pass a third argument `defer(fn, setup)` to wrap `view.defer` in the mod's error handler.
+- `poll(ctx, busy, refresh, page, ...)` validates the local page. Without a candidate page, it looks for the visible tab. Extra arguments go to `read(ui, ...)`. Return a new `ui.state` table on every read so previous snapshots stay intact. If a read is unavailable, the view hides the slots. Quick Stack suspends the view, releases the rows, and cancels input.
+- Rows 1 through 4 correspond to `Head`, `Body`, `Shield`, and `Glider`. The first mod to reserve a row keeps it until release. Other mods draw their available rows and retry on the next poll. The fallback layout uses the same reservation. A native section inherits its parent's transform. On the fallback canvas, only the artwork scales, and the clickable area uses the measured size.
+- If the native button is unavailable, use the optional fourth argument to `view.cell`, a `fallback(ui, cell)` function. Draw in `cell.art` at 92 × 92, attach the button to `cell.outer`, and return the button and its CanvasPanelSlot. `highlight(cell)` handles focus, `changed(ui, cell)` requests a redraw, and `mounted(ui, source)` supports diagnostics. Buttons created by `SLib.widgets.button` with the same `ui` are unregistered when the view is unmounted.
 
-## Ajouter des interactions
+## Add Interactions
 
-Passer les callbacks utiles à `view.new`. L’installation utilise le jeu unique de hooks de `inventory.install_input` dans cet état. Appeler `panel.sample(pc)` à la cadence des entrées sur le GameThread. Relayer Échap à `panel.cancel_drag()` et, si nécessaire, le clic droit consommé par le jeu à `panel.right_click(ui)` sur le GameThread.
+Pass the relevant callbacks to `view.new`. It uses the single set of `inventory.install_input` hooks in that Lua state. Call `panel.sample(pc)` at the input sampling rate on the GameThread. Forward Escape to `panel.cancel_drag()`. If needed, forward right-clicks consumed by the game to `panel.right_click(ui)` on the GameThread.
 
-| Callback | Contrat du mod |
+| Callback | Mod Contract |
 | --- | --- |
-| `free(ui)` | Confirmer que le curseur natif permet l’action. Requis pour QuickEquip, le retrait et le drag sortant. |
-| `click(ui, cell)`, `quick(ui, widget)` | Retourner une fonction à exécuter après le hook, ou `nil` pour ignorer. Vérifier de nouveau la liaison au slot. QuickEquip est réservé pour cette pression et restauré au relâchement, à la sortie ou à l’annulation. |
-| `pickup(ui, widget)` | Retourner une table décrivant la source compatible. Son champ `matcher` contient un rôle ou un prédicat sur `cell.role` pour la marge de dépôt. SLib conserve le snapshot, le bouton et l’opération. |
-| `drop(ui, role, drag)` | Valider le rôle et la source de `drag.snapshot`. Sans drag, vérifier le curseur natif. |
-| `destination(ui, cell, snapshot, widget)` | Pour une case `can_drag`, figer la cible du drag sortant. Retourner une fonction de validation et d’envoi différée ou `nil`. |
-| `cell.remove` | Fonction sans argument pour le clic droit sur une case occupée. |
+| `free(ui)` | Confirm that the native cursor allows the action. Required for QuickEquip, removal, and outgoing drags. |
+| `click(ui, cell)`, `quick(ui, widget)` | Return a function to run after the hook, or `nil` to ignore the input. Recheck the slot binding. QuickEquip is reserved for that press and restored on release, exit, or cancellation. |
+| `pickup(ui, widget)` | Return a table describing the compatible source. Its `matcher` field contains a role or a predicate on `cell.role` for the extended drop area. SLib keeps the snapshot, button, and operation. |
+| `drop(ui, role, drag)` | Validate the role and source of `drag.snapshot`. If there is no drag, check the native cursor. |
+| `destination(ui, cell, snapshot, widget)` | For a `can_drag` slot, capture the target of the outgoing drag. Return a function that validates and submits the operation later, or `nil`. |
+| `cell.remove` | A function taking no arguments for a right-click on an occupied slot. |
 
-Les callbacks de sélection ne doivent effectuer aucun transfert. Le mod décide de la compatibilité, de la quantité, du déplacement ou de l’échange et de la confirmation serveur. La vue annule les callbacks périmés et restaure les boutons. Un `ui` n’est utilisable que si `panel.current(ui)` et `panel.live(ui)` sont vrais.
+Selection callbacks must leave transfers to the mod. The mod decides compatibility, quantity, whether to move or swap, and how to confirm the operation with the server. The view cancels stale callbacks and restores buttons. Use a `ui` only while `panel.current(ui)` and `panel.live(ui)` both return true.
 
-## Coordonner et revérifier
+## Coordinate and Recheck
 
-La vue fournit `ui.session`. Hors vue, ouvrir une fois `local guard = inventory.session("ExampleMod.Storage", ctx)` avec un nom stable et distinct. Le contexte identifie le monde, le joueur, le conteneur d’équipe, le contrôleur, le pawn et la Palbox. Remplacer la session du même propriétaire invalide ses anciens callbacks. Appeler `guard:close()` à la fin, y compris en cas d’erreur.
+The view provides `ui.session`. Outside the view, create `local guard = inventory.session("ExampleMod.Storage", ctx)` once, with a stable and unique name. The context identifies the world, player, party container, controller, pawn, and Palbox. Replacing a session for the same owner invalidates its old callbacks. Call `guard:close()` at the end, including on error.
 
 ```lua
 local function send(guard, ctx, a, b, identify, request)
@@ -81,16 +81,16 @@ local function send(guard, ctx, a, b, identify, request)
 end
 ```
 
-Ici `request` est synchrone. Pour un transfert différé, conserver la réservation jusqu’au readback ou à l’annulation et vérifier le ticket et la session avant chaque callback. Reprendre le contexte et les deux slots vivants. Pour chaque extrémité, fournir `{slot=liveSlot, container=guid, index=i, count=n, id=expected}` avec les valeurs attendues figées au départ. `guid` vient de `context.guid`. `identify(itemId)` doit distinguer les instances dynamiques. Un slot vide exige `count=0`, `id=nil`, une quantité lue à zéro et `IsEmpty() == true`. Toute incohérence lève une erreur. Si le gestionnaire natif est accessible, il doit résoudre les deux mêmes objets. Vérifier les règles propres au mod avant l’envoi et les identités finales après celui-ci.
+Here, `request` runs synchronously. For a deferred transfer, hold the reservation until readback or cancellation, and verify the ticket and session before each callback. Resolve the context and both live slots again. For each endpoint, provide `{slot=liveSlot, container=guid, index=i, count=n, id=expected}` with the expected values captured at the start. Obtain `guid` from `context.guid`. `identify(itemId)` must distinguish dynamic instances. An empty slot requires `count=0`, `id=nil`, a quantity read of zero, and `IsEmpty() == true`. Any mismatch raises an error. If the native manager is available, it must resolve the same two objects. Validate the mod's own rules before submitting and check the final identities afterward.
 
-- `guard:gesture(true)` réserve une interaction, `guard:gesture(false)` l’annule. La vue le fait pour les pressions capturées, les départs de ses cases et les dépôts acceptés. Les mods peuvent observer le même départ du sac. Libérer le geste avant `begin()`.
-- `guard:claim("Modifier")` et `guard:release("Modifier")` permettent de réserver un autre ancrage par son nom partagé. `guard:block_resize(true)` protège les conteneurs jusqu’à `false` ou `close()`. Vérifier `inventory.resize_blocked(ctx)` avant une réduction.
-- Les appels 1.6 `set_busy(bool)` et `block_resize(bool)` restent globaux et indépendants par état Lua. Les lectures sans contexte agrègent tous les propriétaires. Les anciennes écritures ne signalent aucune fin de session automatique. Libérer explicitement chaque protection.
-- Seules des valeurs scalaires passent par ModRef. Le registre repose sur des lectures et écritures successives sur le GameThread. Il ne garantit aucune exclusion atomique entre threads, ni la coopération des mods qui ignorent le protocole.
-- `local withdraw = require("SLib.sphere_stock").publish("Example.stock", ctx)` publie un total incluant le sac. Le lecteur ne prend que le dernier fournisseur de cette session. Son retrait réactive le précédent. Pour une annulation différée, appeler `withdraw()` si disponible afin de retirer cette génération précise. La forme historique `publish("Example.stock", nil)` retire la publication courante du module dans son état Lua.
+- `guard:gesture(true)` reserves an interaction and `guard:gesture(false)` cancels it. The view does this for captured presses, drags starting from its slots, and accepted drops. Mods can observe the same drag starting from the bag. Release the gesture before calling `begin()`.
+- `guard:claim("Modifier")` and `guard:release("Modifier")` reserve another anchor by its shared name. `guard:block_resize(true)` protects the containers until `false` or `close()`. Check `inventory.resize_blocked(ctx)` before shrinking a container.
+- Version 1.6 calls `set_busy(bool)` and `block_resize(bool)` remain global and independent per Lua state. Reads without a context aggregate all owners. Legacy writes do not signal the end of a session automatically. Release each guard explicitly.
+- Only scalar values pass through ModRef. The registry uses sequential reads and writes on the GameThread. Its guarantees depend on mods following the protocol on that thread.
+- `local withdraw = require("SLib.sphere_stock").publish("Example.stock", ctx)` publishes a total that includes the bag. The reader uses the most recent provider for the session. Withdrawing it reactivates the previous provider. For deferred cancellation, call `withdraw()` if available to withdraw that specific generation. The legacy `publish("Example.stock", nil)` form withdraws the module's current publication in its Lua state.
 
-## Objets Unreal et registre de sauvegarde
+## Unreal Objects and the Save Registry
 
-`inventory.slot_referencer(existing)` crée ou réutilise un ObjectReferencer transitoire enraciné. Conserver un référent par durée de vie. Smart Utilities place les nouveaux slots du WeaponLoadout dans `ReferencedObjects`, vérifie chaque adresse et vide les références après évacuation confirmée ou rollback. Cette protection contre le GC Unreal ne déclare aucun GUID au gestionnaire de sauvegarde.
+`inventory.slot_referencer(existing)` creates or reuses a rooted transient ObjectReferencer. Keep one referencer per lifetime. Smart Utilities puts new WeaponLoadout slots in `ReferencedObjects`, checks each address, and clears the references after confirming evacuation or rollback. The referencer protects the objects from Unreal GC without registering any GUID with the save manager.
 
-Dans Sphere Pouch au commit `9133555`, le parent autonome vide peut être créé sans désérialisation de sacoche. Le hook de chargement ne marque `equipmentId` que pour la première sacoche restaurée. Une perte ultérieure de l’inscription du parent fait échouer `su_owner_ready` avant `bindGrants`, même avec des objets encore valides. Une simulation de retrait du registre reproduit cet enchaînement. Elle ne démontre ni l’origine du retrait ni le moment où Palworld collecte les conteneurs. Le module natif propriétaire doit vérifier le cycle de collecte et la persistance du parent vide. SLib ne doit ni en déduire une place libre ni recréer un stockage manquant.
+In Sphere Pouch at commit `9133555`, the empty standalone parent can be created without deserializing a pouch. The load hook marks `equipmentId` only for the first restored pouch. If the parent later loses its registration, `su_owner_ready` fails before `bindGrants` even if the objects are still valid. Simulating removal from the registry reproduces this sequence. The cause of the removal and the timing of Palworld's container collection remain undetermined. The native owner module must verify the collection cycle and whether the empty parent persists. SLib must treat missing storage as unavailable and leave recovery to the owner module.

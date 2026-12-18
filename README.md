@@ -1,16 +1,16 @@
 # SLib
 
-Bibliothèque commune pour les mods Lua 5.4 de Palworld sous UE4SS 4. **API 1.7**. Smart Utility utilise cette bibliothèque sur Palworld Steam Windows 1.1 (build 27199634).
+Shared library for Lua 5.4 Palworld mods running on UE4SS 4. **API 1.7**. Smart Utility uses this library on Palworld Steam for Windows 1.1 (build 27199634).
 
 ## Installation
 
-Installer une seule copie dans `Mods/NativeMods/UE4SS/Mods/SLib` à côté des mods consommateurs. Conserver le nom `SLib`. Le dossier contient `enabled.txt`, `Scripts/main.lua` et `Scripts/SLib/`. Le framework ne lance aucune boucle et ne modifie aucune sauvegarde au démarrage.
+Install one copy in `Mods/NativeMods/UE4SS/Mods/SLib` alongside the mods that use it. Keep the name `SLib`. The folder contains `enabled.txt`, `Scripts/main.lua`, and `Scripts/SLib/`. The framework starts without running any loops or modifying saves.
 
-Depuis le dépôt, jeu fermé, lancer `pwsh -File .\Deploy-Mod.ps1`. Les options `-PalworldDir` et `-Link` permettent de changer la destination et de créer une jonction pour le développement. Le script ne distribue ni les outils ni les sources C++.
+With the game closed, run `pwsh -File .\Deploy-Mod.ps1` from the repository. Use `-PalworldDir` to change the destination and `-Link` to create a junction for development. The script deploys the runtime files only.
 
-## Utilisation par un mod
+## Using SLib in a Mod
 
-Chaque mod charge les modules dans son propre état Lua. Ce préambule dans `Scripts/main.lua` fonctionne quel que soit l’ordre de démarrage.
+Each mod loads the modules in its own Lua state. This preamble in `Scripts/main.lua` works regardless of startup order.
 
 ```lua
 local root = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\]Scripts[/\\][^/\\]+$") or "."
@@ -26,36 +26,36 @@ local context = require("SLib.context")
 
 | Module | Usage |
 | --- | --- |
-| `context` | `get_context()` retrouve l’hôte local, le pawn, les conteneurs et leurs identités. `menu_open(ctx)` et `culture()` lisent le jeu. |
-| `ue4ss_read` | Lectures protégées, validité, adresses, coordonnées du curseur. `viewport(layout, pc)` donne la taille corrigée du DPI et `project(layout, pc, point, w, h)` écarte les points hors écran. |
-| `widgets`, `style`, `color` | Construction UMG, boutons différés, `style.window(ui, width, height)` avec fond de secours, en-têtes, labels, conversion sRGB. `ui` fournit `tree`, `panel` et `pc`. Appeler `widgets.release(ui)` à la fermeture des boutons. |
-| `pal_ui` | Depuis la version 1.1, reprend le dégradé et les titres de la Palbox et de l’équipe, les cartes, les portraits, les favoris et les titres d’équipement. `character_slot` crée un aperçu par espèce. Le mod appelant conserve les interactions et la validation des échanges. |
-| `inventory_layout` | Recherche de la page du joueur, visibilité de l’équipement, Quick Stack, géométrie des cases et ancrage près du module. |
-| `inventory` | Boutons liés aux cases natives, hooks de souris, validation du drag, canal de transfert et lecture de texture. Enregistrer un jeu de handlers par état Lua. Utiliser `checked_pair` pour relire les deux extrémités avant envoi. |
-| `inventory_view` | [Monter une section, gérer les gestes et coordonner les mods](docs/INVENTORY.md). Un contrôleur par état Lua. |
-| `spheres`, `sphere_stock` | Catalogue et lecteur optionnel de stock. `publish("Example.stock", ctx)` rend disponible le module `Example/Scripts/Example/stock.lua`. Il renvoie une fonction de lecture du total par type. `publish("Example.stock", nil)` retire la publication. |
-| `darn_menu`, `hud_toast` | Import unique, enregistrement par nom de mod et restauration des réglages. `connect(root, log, name)` utilise le canal DarnToasts du mod et le HUD de secours. |
+| `context` | `get_context()` resolves the local host, the pawn, the containers, and their identities. `menu_open(ctx)` and `culture()` read game state. |
+| `ue4ss_read` | Guarded reads, validity checks, addresses, and cursor coordinates. `viewport(layout, pc)` returns the DPI-adjusted size. `project(layout, pc, point, w, h)` filters out off-screen points. |
+| `widgets`, `style`, `color` | UMG construction, deferred buttons, `style.window(ui, width, height)` with a fallback background, headers, labels, and sRGB conversion. `ui` provides `tree`, `panel`, and `pc`. Call `widgets.release(ui)` when tearing down the buttons. |
+| `pal_ui` | Since version 1.1, reuses the gradient and headers from the Palbox and party screens, cards, portraits, favorites, and equipment headers. `character_slot` creates a preview for a species. The calling mod handles input and validates swaps. |
+| `inventory_layout` | Finds the player page, checks equipment and Quick Stack visibility, and measures slot geometry and anchors near the native section. |
+| `inventory` | Buttons bound to native slots, mouse hooks, drag validation, a transfer channel, and texture reads. Register one set of handlers per Lua state. Use `checked_pair` to reread both endpoints before submitting a transfer. |
+| `inventory_view` | [Mount a section, handle gestures, and coordinate mods](docs/INVENTORY.md). Use one controller per Lua state. |
+| `spheres`, `sphere_stock` | A catalog and an optional stock reader. `publish("Example.stock", ctx)` makes `Example/Scripts/Example/stock.lua` available. The module returns a function that reads the total for each type. `publish("Example.stock", nil)` withdraws that publication. |
+| `darn_menu`, `hud_toast` | One-time import, registration by mod name, and settings restoration. `connect(root, log, name)` uses the mod's DarnToasts channel and fallback HUD. |
 
-Appeler le moteur sur le GameThread. Différer les actions depuis les hooks puis relire le contexte avant chaque opération. Une lecture indisponible ne prouve jamais qu’une case est vide. Les mods échangent des chaînes, des compteurs et des booléens via [ModRef](https://docs.ue4ss.com/v4.0.0/lua-api/classes/mod.html). Les UObjects restent dans leur état Lua d’origine.
+Call the engine on the GameThread. Defer actions from hooks and reread the context before every operation. An unavailable read cannot establish that a slot is empty. Mods exchange strings, counters, and booleans through [ModRef](https://docs.ue4ss.com/v4.0.0/lua-api/classes/mod.html). UObjects stay in their original Lua state.
 
-La version 1.7 conserve les appels de la version 1.6. Chaque état Lua peut lever son propre `set_busy` ou `block_resize` sans annuler les autres. Pour une nouvelle intégration, utiliser `inventory.session(owner, ctx)` ou la session fournie par `inventory_view`. La coordination suppose des appels successifs sur le GameThread. Le lecteur de stock choisit un seul total pour le joueur actif.
+Version 1.7 preserves the version 1.6 calls. Each Lua state can clear its own `set_busy` or `block_resize` flag independently. For a new integration, use `inventory.session(owner, ctx)` or the session provided by `inventory_view`. Coordination requires sequential calls on the GameThread. The stock reader selects one total for the active player.
 
-Pour reprendre le style d’un écran ouvert, renseigner `ui.screen`, `ui.team` et `ui.design` (largeur `width` et hauteur `height`), puis affecter `ui.head = pal_ui.party_head(ui)`. Appeler `party_backdrop(ui)` dans la Palbox et `party_header(ui, title)` sur les deux écrans. Les modèles renvoyés par `party_head` et `card_style` appartiennent à l’écran courant. Les relire à chaque ouverture et ne jamais conserver les widgets entre deux mondes.
+To reuse the style of an open screen, set `ui.screen`, `ui.team`, and `ui.design` (with `width` and `height`), then set `ui.head = pal_ui.party_head(ui)`. Call `party_backdrop(ui)` in the Palbox and `party_header(ui, title)` on both screens. The models returned by `party_head` and `card_style` belong to the current screen. Read them again each time it opens and release the widgets when switching worlds.
 
-Depuis la version 1.4, appeler `inventory_layout.watch_page(wake)` une fois au démarrage du mod. Différer le montage demandé par `wake(page)` au prochain `EngineTick`. Revérifier la session puis appeler `inventory_layout.find_page(ctx.pc, page)` pour valider cette seule page. Garder la recherche périodique sans second argument en secours, notamment si le jeu réaffiche un onglet sans le reconstruire.
+Starting with version 1.4, call `inventory_layout.watch_page(wake)` once when the mod starts. Defer the mount requested by `wake(page)` to the next `EngineTick`. Recheck the session, then call `inventory_layout.find_page(ctx.pc, page)` to validate that page alone. Keep the periodic search without a second argument as a fallback, especially if the game shows a tab again without rebuilding it.
 
-En version 1.6, `inventory_layout.target(ui, matcher)` accepte un rôle ou une fonction `matcher(role)` pour étendre la zone de dépôt des cases compatibles. Le catalogue `spheres` reprend les puissances de capture de Palworld 1.1.
+In version 1.6, `inventory_layout.target(ui, matcher)` accepts a role or a `matcher(role)` function to extend the drop area of compatible slots. The `spheres` catalog uses Palworld 1.1 capture powers.
 
-La version 1.5 accepte un second callback facultatif `watch_page(wake, setup)`. Le Blueprint appelle `setup(page)` une fois les cases liées, avant l’activation du curseur. Différer le montage visuel au prochain `ProcessEvent` pour profiter du premier rendu de Slate. Annuler le montage en attente de la même page et conserver les actions utilisateur sur le GameThread hors de ce callback. Si `Setup` manque, la création et `Construct` continuent de signaler la page à `wake`. Les boutons d’inventaire réutilisent les textures déjà en mémoire pendant le chargement natif de leurs icônes.
+Version 1.5 accepts an optional second callback, `watch_page(wake, setup)`. The Blueprint calls `setup(page)` once the slots are bound and before the cursor is enabled. Defer the visual mount to the next `ProcessEvent` so it appears in the first Slate render. Cancel any pending mount for the same page and keep user actions on the GameThread outside this callback. If `Setup` is unavailable, creation and `Construct` still report the page to `wake`. Inventory buttons reuse textures already in memory while the native icon load runs.
 
-Depuis la version 1.3, `inventory.lift_slot(model, slot)` sélectionne la pile entière avec le curseur natif. Appeler cette fonction sur le GameThread après avoir revérifié la case et son contenu. Elle refuse une case vide ou un curseur déjà occupé pour éviter un transfert involontaire.
+Starting with version 1.3, `inventory.lift_slot(model, slot)` picks up the entire stack with the native cursor. Call it on the GameThread after rechecking the slot and its contents. It rejects an empty slot or a cursor that is already holding something to prevent accidental transfers.
 
-Depuis la version 1.2, `pal_ui.equipment_section(ui, ref, title, button)` ajoute une section à gauche de la case d’équipement `ref`. Fournir la page d’inventaire dans `ui.page`, son arbre dans `ui.tree` et un bouton déjà lié à son objet. La section reprend la structure de la ligne voisine et sa police. Le consommateur doit retirer le panneau renvoyé à la fermeture. Si la structure est inconnue, la fonction renvoie `nil` et le bouton reste disponible pour un affichage de secours.
+Starting with version 1.2, `pal_ui.equipment_section(ui, ref, title, button)` adds a section to the left of the `ref` equipment slot. Provide the inventory page in `ui.page`, its tree in `ui.tree`, and a button already bound to its item. The section reuses the adjacent row's structure and font. The consumer must remove the returned panel when the screen closes. If the structure is unknown, the function returns `nil` and the button remains available for a fallback display.
 
-## Développement hors jeu
+## Offline Development
 
-Cloner `PalworldSLib` à côté des dépôts consommateurs ou définir `SLIB_ROOT` vers ce checkout. `native/palworld_1_0_5.hpp` conserve les contrôles stricts du build historique. Pour le build Steam 27199634, inclure `native/palworld_1_1.hpp` après validation des adresses natives du consommateur. Chaque module cible un seul build.
+Clone `PalworldSLib` next to the consumer repositories or point `SLIB_ROOT` at this checkout. `native/palworld_1_0_5.hpp` retains strict checks for the original build. For Steam build 27199634, include `native/palworld_1_1.hpp` after validating the consumer's native addresses. Each module targets a single build.
 
-Le moteur d’essais en jeu (UEBridge, lecture de sauvegardes, archives et `Driver.menu_call`) ainsi que la procédure commune sont centralisés dans [`../PalworldMods/docs/LIVE_TESTS.md`](../PalworldMods/docs/LIVE_TESTS.md) (`PalworldMods/tools/live_test/`, package `palworld_live`).
+The in-game test engine covers UEBridge, save reads, archives, and `Driver.menu_call`. See the [shared live test procedure](../PalworldMods/docs/LIVE_TESTS.md) and the `palworld_live` package in `PalworldMods/tools/live_test/`.
 
-Les tests nécessitent Python 3.12, pytest et lupa. `python -m pytest -q tests` utilise des états Lua isolés. Les builds des consommateurs épinglent la révision de SLib dans leur CI.
+Tests require Python 3.12, pytest, and lupa. `python -m pytest -q tests` uses isolated Lua states. Consumer builds pin the SLib revision in their CI configuration.

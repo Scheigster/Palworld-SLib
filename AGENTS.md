@@ -1,13 +1,12 @@
 # PalworldSLib
 
+A shared Lua 5.4 library for Palworld mods running on UE4SS 4. See [README.md](README.md).
+
 ## Repository Language
 
 Write all repository content in English, including source code, comments, documentation, README files, and configuration prose. This repository rule takes precedence over general language guidance for written artifacts. Internationalization resources and localized user-facing strings may retain their target languages.
 
-
-Bibliothèque commune Lua 5.4 pour mods Palworld sous UE4SS 4 (voir [README.md](README.md)).
-
-- Garder les modules de `Scripts/SLib/` compatibles Lua 5.4 et testables hors UE4SS.
-- Appeler le moteur sur le GameThread et différer les actions depuis les hooks ; ne jamais traiter une lecture échouée comme une case vide.
-- Tests ciblés depuis la racine avec `python -m pytest -q tests`.
-- Essais en jeu (UEBridge) : suivre la procédure commune dans [`../PalworldMods/docs/LIVE_TESTS.md`](../PalworldMods/docs/LIVE_TESTS.md) (moteur partagé dans `../PalworldMods/tools/live_test/`). Ne pas dupliquer cette procédure ici.
+- Keep modules in `Scripts/SLib/` compatible with Lua 5.4 and testable outside UE4SS.
+- Call the engine on the GameThread and defer actions from hooks. A failed read cannot establish that a slot is empty.
+- Run targeted tests from the repository root with `python -m pytest -q tests`.
+- For in-game tests (UEBridge), follow the shared procedure in [PalworldMods live tests](../PalworldMods/docs/LIVE_TESTS.md). The shared engine lives in `../PalworldMods/tools/live_test/`. Keep the procedure there.
