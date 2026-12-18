@@ -1,6 +1,6 @@
 # SLib
 
-Shared library for Lua 5.4 Palworld mods running on UE4SS 4. **API 1.9**. Smart Utility uses this library on Palworld Steam for Windows 1.1 (build 27199634).
+Shared library for Lua 5.4 Palworld mods running on UE4SS 4. **API 1.10**. Smart Utility uses this library on Palworld Steam for Windows 1.1 (build 27199634).
 
 ## Installation
 
@@ -26,6 +26,8 @@ local context = require("SLib.context")
 
 | Module | Usage |
 | --- | --- |
+| `pal_controls`, `pal_status`, `pal_picker` | [Pal portraits, status, native previews and sortable lists](docs/CONTROLS.md#pal-controls). |
+| `pals`, `hud`, `targets`, `shortcuts` | [InstanceId lookups, HUD ownership, tracking and input](docs/CONTROLS.md). |
 | `session`, `item_transfer` | [Capture operation identities, stage a transfer and confirm by observation](docs/SESSIONS.md). |
 | `context` | `get_context()` resolves the local host, the pawn, the containers, and their identities. `menu_open(ctx)` and `culture()` read game state. |
 | `ue4ss_read` | Guarded reads, validity checks, addresses, and cursor coordinates. `viewport(layout, pc)` returns the DPI-adjusted size. `project(layout, pc, point, w, h)` filters out off-screen points. |
