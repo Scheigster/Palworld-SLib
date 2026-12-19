@@ -116,8 +116,9 @@ local function collect(owner, module, names)
         local counts, parts = load_provider(module, owner)
         if type(counts) ~= "table" then return end
         -- An opaque legacy total has unknown overlap. Never add to it.
-        if not parts or #names == 0 then return counts end
+        if not parts then return counts end
         if not merge(total, seen, parts) or not equal(total, counts) then return end
+        if #names == 0 then return counts end
     end
     for _, name in ipairs(names) do
         if not merge(total, seen, load_provider(name, owner)) then return end

@@ -382,6 +382,20 @@ def test_container_sources_deduplicate_common_and_invalidate_old_readers(state):
     client.execute("assert(stock.reader(ctx)(ctx).PalSphere==8)")
 
 
+@pytest.mark.parametrize("counts,parts,expected", [
+    ("{PalSphere=1}", '{["0123456789ABCDEF0123456789ABCDEF"]={PalSphere=2}}', None),
+    ("{PalSphere=2}", '{["0123456789ABCDEF0123456789ABCDEF"]={PalSphere=2}}', {"PalSphere": 2}),
+    ("{}", "{}", {}),
+])
+def test_standalone_total_requires_a_consistent_breakdown(state, counts, parts, expected):
+    publisher, client = state(), state()
+    publisher.execute('stock.publish("Example.stock", ctx)')
+    client.execute(f'package.loaded["Example.stock"] = function() return {counts}, {parts} end')
+
+    result = client.eval("stock.reader(ctx)(ctx)")
+    assert (None if result is None else dict(result.items())) == expected
+
+
 def test_opaque_total_cannot_be_safely_augmented(state):
     a, b, client = state(), state(), state()
     client.execute("""
