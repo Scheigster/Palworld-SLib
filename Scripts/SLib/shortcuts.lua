@@ -13,9 +13,17 @@ local names = { LEFT_ALT = "LeftAlt", LEFT_CONTROL = "LeftControl", LEFT_SHIFT =
     DIVIDE = "Divide", DECIMAL = "Decimal" }
 local labels = { LEFT_ALT = "Alt", LEFT_CONTROL = "Ctrl", LEFT_SHIFT = "Shift",
     CONTROL = "Ctrl", ALT = "Alt", SHIFT = "Shift" }
-for i, word in ipairs({ "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine" }) do
-    names[word:upper()], labels[word:upper()] = word, tostring(i - 1)
-    names["NUM_" .. word:upper()] = "NumPad" .. word
+local captions = {
+    eacute = "2", ["é"] = "2",
+    MouseScrollUp = "MW↑", MouseScrollDown = "MW↓",
+    MiddleMouseButton = "MMB", ThumbMouseButton = "M4", ThumbMouseButton2 = "M5",
+}
+local digits_by_index = { "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Zero" }
+for i, word in ipairs(digits_by_index) do
+    local key, digit, numpad = word:upper(), tostring(i % 10), "NumPad" .. word
+    names[key], labels[key] = word, digit
+    names["NUM_" .. key] = numpad
+    captions[word], captions[numpad] = digit, "N" .. digit
 end
 
 local function valid_key(key)
@@ -25,23 +33,12 @@ local function valid_key(key)
 end
 
 shortcuts.modifiers, shortcuts.valid_key = modifiers, valid_key
-local digits_by_index = { "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Zero" }
 local aliases, canonical = { EAcute = "Two" }, { EAcute = "Two" }
 for i, alias in ipairs({ "Ampersand", "E_AccentAigu", "Quote", "Apostrophe", "LeftParantheses",
     "Hyphen", "E_AccentGrave", "Underscore", "C_Cedille", "A_AccentGrave" }) do
     local digit = digits_by_index[i]
     aliases[digit], aliases[alias], canonical[alias] = alias, digit, digit
 end
-
-local captions = {
-    Zero = "0", One = "1", Two = "2", Three = "3", Four = "4",
-    Five = "5", Six = "6", Seven = "7", Eight = "8", Nine = "9",
-    NumPadZero = "N0", NumPadOne = "N1", NumPadTwo = "N2", NumPadThree = "N3", NumPadFour = "N4",
-    NumPadFive = "N5", NumPadSix = "N6", NumPadSeven = "N7", NumPadEight = "N8", NumPadNine = "N9",
-    E_AccentAigu = "2", EAcute = "2", eacute = "2", ["é"] = "2",
-    MouseScrollUp = "MW↑", MouseScrollDown = "MW↓",
-    MiddleMouseButton = "MMB", ThumbMouseButton = "M4", ThumbMouseButton2 = "M5",
-}
 
 function shortcuts.caption(key_name, fallback)
     if type(key_name) ~= "string" then return fallback end

@@ -147,7 +147,7 @@ function pals.find(container, hint, id)
     if not id or not is_valid(container) then return end
     local function match(index)
         local slot, handle = at(container, index)
-        if handle and identity(handle) == id then return slot, handle, index end
+        if handle and identity(handle) == id then return slot, handle end
     end
     hint = math.tointeger(hint)
     if hint then

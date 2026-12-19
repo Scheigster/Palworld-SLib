@@ -270,6 +270,8 @@ end
 ---@field close fun()
 ---@field current fun(ui: SLib.Page): boolean?
 ---@field live fun(ui: SLib.Page): boolean
+---@field sample fun(pc: SLib.Object)
+---@field right_click fun(ui: SLib.Page, origin?: string, cell?: table)
 ---@field cancel_drag fun()
 
 ---Use one panel per Lua state. Pass a refresh callback for Quick Stack.

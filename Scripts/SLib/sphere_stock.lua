@@ -50,8 +50,8 @@ function stock.publish(module, ctx, kind)
     end
 end
 
--- Providers report complete totals including Common. Select only the last
--- matching publication, falling back to the previous one on withdrawal.
+-- Among providers of complete totals (including Common), the latest match wins.
+-- Container contributions are handled separately by collect.
 local function select_provider(key)
     if not ModRef or not key then return end
     local module, generation
@@ -65,7 +65,7 @@ local function select_provider(key)
     if scope == key then return value, name end
 end
 
--- Only names and generation IDs cross Lua states.
+-- Only module names, session keys and generation IDs cross Lua states.
 local function load_provider(module, owner)
     local mod = module:match("^(%a[%w_]*)%.stock$")
     if not mod then return end

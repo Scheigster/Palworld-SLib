@@ -1,8 +1,9 @@
 local widgets = require("SLib.widgets")
 local rgb = require("SLib.color").srgb_to_linear
-local valid, safe, add = widgets.valid, widgets.safe, widgets.add
+local valid, add = widgets.valid, widgets.add
 local line, cap = rgb(166, 189, 195, 0.38), rgb(204, 221, 226, 0.72)
 local white = rgb(240, 246, 247)
+
 local function label(ui, value, x, y, width, height, size, color, left)
     local text = widgets.text(ui.tree, value, size, color, true)
     if valid(text) then

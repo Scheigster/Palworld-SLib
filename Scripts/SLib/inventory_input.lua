@@ -173,7 +173,7 @@ function input.bind(view, options)
         defer_drop(ui, drag, c)
     end
 
-    function view.right_click(ui, origin, cell)
+    function view.right_click(ui, _, cell)
         if not ready(ui) or ui.quick or not ui.state or not valid(ui.pc) then return end
         if cell and ui.by_row[cell.row] ~= cell then return end
         if ui.drag or ui.dragging then return cancel(ui) end

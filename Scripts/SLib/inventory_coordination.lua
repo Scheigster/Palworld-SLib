@@ -151,12 +151,12 @@ end
 
 function session:place(anchor)
     if not self:current() then return nil, "stale" end
-    local fallback = anchor .. ":2"
+    local secondary_anchor = anchor .. ":2"
     if self:claim(anchor) then
-        self:release(fallback)
+        self:release(secondary_anchor)
         return 1
     end
-    local ok, reason, owner = self:claim(fallback)
+    local ok, reason, owner = self:claim(secondary_anchor)
     if ok then return 2 end
     return nil, reason, owner
 end

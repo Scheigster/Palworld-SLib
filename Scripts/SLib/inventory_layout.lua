@@ -65,7 +65,7 @@ end
 
 -- The equipment column has five square cells, spaced farther apart than
 -- the inventory and weapon grids. The fifth is only a geometry reference.
-local function column(rows)
+local function find_equipment_column(rows)
     table.sort(rows, function(a, b) return a.y < b.y end)
     local best
     for i, first in ipairs(rows) do
@@ -260,7 +260,7 @@ local function measured(ui)
         local row = measure(ui.slate, ref, ui.canvas)
         if row then rows[#rows + 1] = row end
     end
-    local group = column(rows)
+    local group = find_equipment_column(rows)
     if group then
         ui.refs = {}
         for i, row in ipairs(group) do ui.refs[i] = row.ref end
@@ -273,7 +273,7 @@ local function measured(ui)
     return group
 end
 
-local function bounds(ui)
+local function canvas_bounds(ui)
     if valid(ui.slate) then
         local rect = safe(function()
             local g = ui.canvas:GetCachedGeometry()
@@ -299,7 +299,7 @@ function layout.find(ui)
     if native then return native, "buttons" end
     local group = measured(ui)
     if group then return group, "equipment" end
-    local rect = bounds(ui)
+    local rect = canvas_bounds(ui)
     if not rect then return end
     local w, h = rect.w, rect.h
     if not (w > 0 and w < 20000 and h > 0 and h < 20000) then return end
