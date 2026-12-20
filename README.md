@@ -64,6 +64,6 @@ Starting with version 1.2, `pal_ui.equipment_section(ui, ref, title, button)` ad
 
 Clone `PalworldSLib` next to the consumer repositories or point `SLIB_ROOT` at this checkout. `native/palworld_1_0_5.hpp` retains strict checks for the original build. For Steam build 27199634, include `native/palworld_1_1.hpp` after validating the consumer's native addresses. Each module targets a single build.
 
-The in-game test engine covers UEBridge, save reads, archives, and `Driver.menu_call`. See the [shared live test procedure](../PalworldMods/docs/LIVE_TESTS.md) and the `palworld_live` package in `PalworldMods/tools/live_test/`.
+The in-game test engine covers UEBridge, save reads, archives, and `Driver.menu_call`. See the [shared live test procedure](https://github.com/Scheigster/PalworldMods/blob/main/docs/LIVE_TESTS.md) and the `palworld_live` package in `PalworldMods/tools/live_test/`.
 
 Tests require Python 3.12, pytest, and lupa. `python -m pytest -q tests` uses isolated Lua states. Consumer builds pin the SLib revision in their CI configuration.
