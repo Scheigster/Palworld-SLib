@@ -17,8 +17,11 @@ end
 
 function input.dash_hold()
     return ue.safe(function()
-        if not ue.valid(options) then options = FindFirstOf("PalOptionSubsystem") end
-        if ue.valid(options) then return options:GetPadSettings().bIsDashHold end
+        if not ue.valid(options) then
+            options = FindFirstOf("PalOptionSubsystem")
+            if not ue.valid(options) then return end
+        end
+        return options:GetPadSettings().bIsDashHold
     end)
 end
 
@@ -34,13 +37,18 @@ function input.both_edges(pc, key)
     end
 end
 
+local function guide_texture(icon)
+    local image = icon.Image_32
+    if ue.valid(image) then return image.Brush.ResourceObject end
+end
+
 -- Palworld's key widget subscribes to device, key mapping and UI setting changes.
 function input.bind(icon, action)
     if not ue.valid(icon) then return false end
     return ue.safe(function()
         icon:ChangeBindActionName(FName(action))
         icon:Reflesh()
-        return ue.valid(icon.Image_32) and ue.valid(icon.Image_32.Brush.ResourceObject)
+        return ue.valid(guide_texture(icon))
     end)
 end
 
@@ -67,14 +75,15 @@ function input.stick_texture(pc)
     if not gauge then return end
     return ue.safe(function()
         local key = gauge.WBP_PlayerInputKeyGuideIcon_ChangeWeapon_ForGamepad
-        if not ue.valid(key) or not ue.valid(key.Image_32) then return end
-        local texture = key.Image_32.Brush.ResourceObject
+        if not ue.valid(key) then return end
+        local texture = guide_texture(key)
         local id = ue.address(texture)
         if not id then return end
         if id ~= source or not ue.valid(stick) then
             local dual_sense = texture:GetFullName():find("/DualSense/")
-            local asset = dual_sense and "DualSense/T_KeyGuide_DualSense_L3" or "T_KeyGuide_L3"
-            stick = StaticFindObject("/Game/Pal/Texture/UI/KeyGuide/" .. asset .. "." .. asset:match("[^/]+$"))
+            local folder = dual_sense and "DualSense/" or ""
+            local name = dual_sense and "T_KeyGuide_DualSense_L3" or "T_KeyGuide_L3"
+            stick = StaticFindObject("/Game/Pal/Texture/UI/KeyGuide/" .. folder .. name .. "." .. name)
             source = id
         end
         return stick

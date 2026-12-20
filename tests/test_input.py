@@ -49,6 +49,30 @@ def test_common_input_follows_local_player_across_device_and_world_changes():
     """)
 
 
+def test_dash_hold_reads_live_settings_and_replaces_stale_options():
+    run("""
+        local input=require("SLib.input")
+        local checks=0
+        local function options(hold)
+            return {
+                bIsDashHold=hold,
+                IsValid=function(self) checks=checks+1 return not self.stale end,
+                GetPadSettings=function(self) return self end,
+            }
+        end
+        local current=options(false)
+        function FindFirstOf(name) assert(name=="PalOptionSubsystem") return current end
+        assert(input.dash_hold()==false)
+        current.bIsDashHold=true
+        assert(input.dash_hold()==true and checks==2)
+        current.stale=true
+        current=nil
+        assert(input.dash_hold()==nil)
+        current=options(false)
+        assert(input.dash_hold()==false)
+    """)
+
+
 def test_native_keycap_reuses_guide_and_restores_the_configured_key():
     run("""
         local input=require("SLib.input")
@@ -80,6 +104,11 @@ def test_native_keycap_reuses_guide_and_restores_the_configured_key():
         assert(icon.visible)
         switch("ChangeWeaponNext_GamePad")
         assert(current==icon and icon.action=="ChangeWeaponNext_GamePad")
+        local image=icon.Image_32
+        icon.Image_32=nil
+        switch("SphereChange")
+        assert(not icon.visible and key.visible and plate.visible)
+        icon.Image_32=image
         function icon:ChangeBindActionName() error("unknown action") end
         switch("Unknown")
         assert(not icon.visible and key.visible and plate.visible)
