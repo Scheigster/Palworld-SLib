@@ -1,21 +1,68 @@
-MIT License
+Palworld Mod License 1.0
 
-Copyright (c) 2026 Maël Schweighardt
+Copyright (c) 2026 Maël Schweighardt (Scheigster)
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Scope
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+This license applies to the mod code and assets for which Maël Schweighardt
+holds the relevant rights and supplies under these terms (the Covered
+Material). Third-party code and assets remain subject to the permissions or
+licenses granted by their respective rightsholders.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. Use, modifications, and reuse
+
+You may download, install, run, and make private copies of the mod. You may
+modify the Covered Material and distribute bug fixes, improvements, updates,
+unofficial versions, forks, and other parallel versions. You may port it to
+other games and distribute those ports. You may reuse its assets in other mods
+or files and distribute those works. These permissions are subject to sections
+3 through 6.
+
+3. Official downloads
+
+You may link to official downloads. You may not re-upload or mirror an
+official downloadable file on another site. Repacking or renaming an otherwise
+unchanged official download does not make it an authorized fork. This section
+does not prevent distribution of modifications, ports, forks, or other works
+that reuse assets as allowed by section 2.
+
+4. Sales and Donation Points
+
+You may not sell the Covered Material or include it in any mod or file that
+is sold for money, including on Steam Workshop or any other platform. You may
+earn Nexus Mods Donation Points for an otherwise permitted mod or file that
+uses the Covered Material.
+
+5. Generative AI
+
+You may use generative AI to modify the Covered Material and may use the
+Covered Material to train generative AI models. The same attribution and
+distribution terms apply to AI-assisted modifications and versions containing
+the Covered Material. If you use the Covered Material for training, credit the
+original creator in the model's training documentation or equivalent credits.
+
+6. Attribution
+
+When releasing a modification, port, fork, or other work containing the
+Covered Material, credit Maël Schweighardt (Scheigster) as the original
+creator in the accompanying credits or on the distribution page. Credit
+additional authors for their own contributions where applicable.
+
+7. Other rights
+
+All rights not expressly granted are reserved. This license does not limit
+rights you already have under an independent license, a hosting platform's
+applicable terms, or applicable law.
+
+8. Disclaimer
+
+The Covered Material is provided as is, without warranties. To the extent
+permitted by law, the licensor is not liable for claims, damages, or other
+liability arising from its use or distribution.
+
+9. Previously MIT-licensed material
+
+Material previously distributed under the MIT License, including SLib
+v1.11, remains available under that license as previously distributed. The
+MIT permission notice for v1.11 is available at:
+https://github.com/Scheigster/Palworld-SLib/blob/v1.11/LICENSE

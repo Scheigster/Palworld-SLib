@@ -67,3 +67,9 @@ Clone `Palworld-SLib` next to the consumer repositories or point `SLIB_ROOT` at 
 The in-game test engine covers UEBridge, save reads, archives, and `Driver.menu_call`. See the [shared live test procedure](https://github.com/Scheigster/Palworld-Mods/blob/main/docs/LIVE_TESTS.md) and the `palworld_live` package in `Palworld-Mods/tools/live_test/`.
 
 Tests require Python 3.12, pytest, and lupa. `python -m pytest -q tests` uses isolated Lua states. Consumer builds pin the SLib revision in their CI configuration.
+
+## License
+
+The mod uses the [Palworld Mod License 1.0](LICENSE).
+
+Bundled [json.lua v0.1.2](https://github.com/rxi/json.lua/tree/v0.1.2) retains its own MIT notice.
