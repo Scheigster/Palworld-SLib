@@ -72,7 +72,7 @@ Set Lua 5.4 as the runtime and add the library's Scripts directory to the langua
 {
   "runtime.version": "Lua 5.4",
   "runtime.path": ["?.lua", "Scripts/?.lua"],
-  "workspace.library": ["../PalworldSLib/Scripts"]
+  "workspace.library": ["../Palworld-SLib/Scripts"]
 }
 ```
 
