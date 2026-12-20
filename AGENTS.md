@@ -11,4 +11,4 @@ For issue creation, substantial revision or triage, follow the shared issue-writ
 - Keep modules in `Scripts/SLib/` compatible with Lua 5.4 and testable outside UE4SS.
 - Call the engine on the GameThread and defer actions from hooks. A failed read cannot establish that a slot is empty.
 - Run targeted tests from the repository root with `python -m pytest -q tests`.
-- For in-game tests (UEBridge), follow the shared procedure in [PalworldMods live tests](https://github.com/Scheigster/PalworldMods/blob/main/docs/LIVE_TESTS.md). The shared engine lives in `../../tools/live_test/` in the workspace. Keep the procedure there.
+- For in-game tests (UEBridge), follow the shared procedure in [Palworld-Mods live tests](https://github.com/Scheigster/Palworld-Mods/blob/main/docs/LIVE_TESTS.md). The shared engine lives in `../../tools/live_test/` in the workspace. Keep the procedure there.
