@@ -1,4 +1,4 @@
-# PalworldSLib
+# Palworld-SLib
 
 A shared Lua 5.4 library for Palworld mods running on UE4SS 4. See [README.md](README.md).
 
