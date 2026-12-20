@@ -78,3 +78,36 @@ def test_native_keycap_reuses_guide_and_restores_the_configured_key():
         switch("SphereChange")
         assert(icon.visible)
     """)
+
+
+def test_stick_glyph_tracks_the_native_family_and_reloads_invalid_textures():
+    run("""
+        local input=require("SLib.input")
+        local function obj(id)
+            return {IsValid=function(self) return not self.stale end,GetAddress=function() return id end}
+        end
+        local pc,gauge,key,image,source=obj(1),obj(2),obj(3),obj(4),obj(5)
+        function gauge:GetOwningPlayer() return pc end
+        function FindAllOf() return {gauge} end
+        gauge.WBP_PlayerInputKeyGuideIcon_ChangeWeapon_ForGamepad=key
+        key.Image_32=image
+        image.Brush={ResourceObject=source}
+        function source:GetFullName() return "/KeyGuide/T_KeyGuide_Y" end
+        local loads=0
+        function StaticFindObject(path)
+            loads=loads+1
+            local texture=obj(10+loads)
+            texture.path=path
+            return texture
+        end
+        local xbox=input.stick_texture(pc)
+        assert(xbox.path:find("/T_KeyGuide_L3%."))
+        assert(input.stick_texture(pc)==xbox and loads==1)
+        local ps=obj(6)
+        function ps:GetFullName() return "/KeyGuide/DualSense/T_KeyGuide_DualSense_Triangle" end
+        image.Brush.ResourceObject=ps
+        local dual=input.stick_texture(pc)
+        assert(dual.path:find("/DualSense/T_KeyGuide_DualSense_L3%.") and loads==2)
+        dual.stale=true
+        assert(input.stick_texture(pc)~=dual and loads==3)
+    """)

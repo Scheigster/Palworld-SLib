@@ -62,7 +62,7 @@ function input.keycap(pc, panel, key, plate, icon, action, x, y, size)
     return icon
 end
 
-local gauge
+local gauge, source, stick
 function input.stick_texture(pc)
     gauge = require("SLib.hud").find(pc, "WBP_Ingame_PlayerGauge_Separated_C", nil, gauge)
     if not gauge then return end
@@ -70,10 +70,15 @@ function input.stick_texture(pc)
         local key = gauge.WBP_PlayerInputKeyGuideIcon_ChangeWeapon_ForGamepad
         if not ue.valid(key) or not ue.valid(key.Image_32) then return end
         local texture = key.Image_32.Brush.ResourceObject
-        if not ue.valid(texture) then return end
-        local family = texture:GetFullName():find("/DualSense/") and "DualSense" or ""
-        local asset = family == "" and "T_KeyGuide_L3" or "DualSense/T_KeyGuide_DualSense_L3"
-        return StaticFindObject("/Game/Pal/Texture/UI/KeyGuide/" .. asset .. "." .. asset:match("[^/]+$"))
+        local id = ue.address(texture)
+        if not id then return end
+        if id ~= source or not ue.valid(stick) then
+            local dual_sense = texture:GetFullName():find("/DualSense/")
+            local asset = dual_sense and "DualSense/T_KeyGuide_DualSense_L3" or "T_KeyGuide_L3"
+            stick = StaticFindObject("/Game/Pal/Texture/UI/KeyGuide/" .. asset .. "." .. asset:match("[^/]+$"))
+            source = id
+        end
+        return stick
     end)
 end
 
