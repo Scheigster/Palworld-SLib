@@ -44,18 +44,17 @@ function input.bind(icon, action)
     end)
 end
 
-local function icon_for(pc, panel, action, x, y, size)
+local function icon_for(pc, panel, x, y, size)
     local widgets = require("SLib.widgets")
     local icon = widgets.blueprint(pc, "/Game/Pal/Blueprint/UI/CommonWidget/ActionWidget/WBP_PlayerInputKeyGuideIcon")
-    if not input.bind(icon, action) then return end
-    icon:SetVisibility(3)
+    if not ue.valid(icon) then return end
     if ue.valid(widgets.add(panel, icon, x, y, size, size, 6)) then return icon end
 end
 
 -- Keep the existing keycap as a fallback when a Blueprint or mapping is missing.
 function input.keycap(pc, panel, key, plate, icon, action, x, y, size)
-    if action and not ue.valid(icon) then icon = icon_for(pc, panel, action, x, y, size) end
-    local show = action and ue.valid(icon)
+    if action and not ue.valid(icon) then icon = icon_for(pc, panel, x, y, size) end
+    local show = action and input.bind(icon, action)
     if ue.valid(icon) then icon:SetVisibility(show and 3 or 1) end
     key:SetVisibility(show and 1 or 3)
     plate:SetVisibility(show and 1 or 3)

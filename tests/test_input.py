@@ -22,8 +22,9 @@ def test_frame_edges_and_inclusive_limits():
         assert(click(2400,false)=="double")
         click(2500,false,true)
         assert(not click(2500,false,true))
-        click(2520,false)
-        assert(click(2700,false,true)=="double")
+        assert(click(2600,false,true)=="double")
+        assert(not click(2600,false,true))
+        assert(not click(2901,false))
     """)
 
 
@@ -77,6 +78,11 @@ def test_native_keycap_reuses_guide_and_restores_the_configured_key():
         widgets.blueprint=function() error("duplicate widget") end
         switch("SphereChange")
         assert(icon.visible)
+        switch("ChangeWeaponNext_GamePad")
+        assert(current==icon and icon.action=="ChangeWeaponNext_GamePad")
+        function icon:ChangeBindActionName() error("unknown action") end
+        switch("Unknown")
+        assert(not icon.visible and key.visible and plate.visible)
     """)
 
 

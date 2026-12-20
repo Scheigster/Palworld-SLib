@@ -2,10 +2,10 @@ local gestures = {}
 
 -- Sample in frame time. Both edges can occur between two polls, even while down.
 function gestures.button(limits)
-    local start, deadline, single, second, last_edges, held
+    local start, deadline, single, second, edge_frame, held
     return function(now, down, edges)
-        local quick = edges and not last_edges
-        last_edges = edges
+        local quick = edges and edge_frame ~= now
+        if quick then edge_frame = now end
         if held then
             held = down
             return
