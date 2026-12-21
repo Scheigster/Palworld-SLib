@@ -4,8 +4,7 @@ body = """
 {% for group, commits in commits | group_by(attribute="group") %}
 ### {{ group }}
 {% for commit in commits %}
-{% set note = commit.footers | filter(attribute="token", value="Changelog") | first -%}
-- {% if commit.scope %}**{{ commit.scope }}**: {% endif %}{% if note and note.value != "skip" %}{{ note.value }}{% else %}{{ commit.message }}{% endif %} ({{ commit.id | truncate(length=7, end="") }}){% if commit.breaking %} — {% if commit.body and commit.breaking_description == commit.message %}{{ commit.body | trim }}{% else %}{{ commit.breaking_description }}{% endif %}{% endif %}
+- {{ commit.raw_message | split(pat="\\n") | first }} by {{ commit.author.name }} in {{ commit.id | truncate(length=7, end="") }}{% if commit.breaking %} — {% if commit.body and commit.breaking_description == commit.message %}{{ commit.body | trim }}{% else %}{{ commit.breaking_description }}{% endif %}{% endif %}
 {%- endfor %}
 {% endfor %}
 """
@@ -24,6 +23,15 @@ commit_parsers = [
   { message = "^feat", group = "Features" },
   { message = "^fix", group = "Fixes" },
   { message = "^perf", group = "Performance" },
+  { message = "^refactor", group = "Refactoring" },
+  { message = "^test", group = "Tests" },
+  { message = "^docs", group = "Documentation" },
+  { message = "^build", group = "Build" },
+  { message = "^ci", group = "CI" },
+  { message = "^assets", group = "Assets" },
+  { message = "^style", group = "Style" },
+  { message = "^chore", group = "Maintenance" },
+  { message = "^revert", group = "Reverts" },
   { footer = "Changelog: *.+", group = "Other changes" },
   { message = ".*", skip = true },
 ]
