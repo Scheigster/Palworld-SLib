@@ -125,8 +125,8 @@ local function at(container, idx)
     if is_valid(handle) then return slot, handle end
 end
 
----@param container SLib.Object
----@param idx integer
+---@param container SLib.Object? Missing containers are unavailable
+---@param idx integer? Missing indices are unavailable
 ---@param with_passives? boolean
 ---@return SLib.Object? slot Missing means unavailable
 ---@return SLib.Pal? pal Missing with a valid slot means empty

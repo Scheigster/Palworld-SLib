@@ -166,6 +166,11 @@ end
 
 -- Keep a separate referencer for each lifetime. Its owner is responsible
 -- for emptying ReferencedObjects after rollback or confirmed evacuation.
+---@class SLib.SlotReferencer : UObject
+---@field ReferencedObjects TArray<UObject>
+
+---@param existing SLib.SlotReferencer?
+---@return SLib.SlotReferencer
 function adapter.slot_referencer(existing)
     if is_valid(existing) then return existing end
     local class = StaticFindObject("/Script/Engine.ObjectReferencer")

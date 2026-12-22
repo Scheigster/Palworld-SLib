@@ -33,6 +33,8 @@ def test_lookup_after_sort_reads_only_requested_parameters_and_rejects_reuse():
         assert(pals.details(entry,function(p) return p.SaveParameter.CharacterID end)=="Fox")
         id=8
         assert(not pals.details(entry,function() return true end))
+        assert(not pals.inspect(nil,0))
+        assert(not pals.inspect(box,nil))
         assert(not pals.inspect(box,3))
         assert(not pals.find(box,3,"0-0-0-13"))
     """)

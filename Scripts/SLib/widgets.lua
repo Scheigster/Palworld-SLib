@@ -49,8 +49,9 @@ function widgets.construct(tree, class_path)
     if not is_valid(cls) then
         return nil
     end
+    ---@cast cls UClass
     local obj = safe(function()
-        return StaticConstructObject(cls, tree, 0, 0, 0, nil, false, false, nil)
+        return StaticConstructObject(cls, tree)
     end)
     return is_valid(obj) and obj or nil
 end

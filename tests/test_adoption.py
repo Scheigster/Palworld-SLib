@@ -96,7 +96,8 @@ def test_widgets_reuse_only_live_class_references():
             if calls == 1 then return nil end
             return object()
         end
-        function StaticConstructObject(cls, parent)
+        function StaticConstructObject(cls, parent, ...)
+            assert(select("#", ...) == 0)
             assert(parent == tree and cls:IsValid())
             local child = object()
             child.cls = cls
