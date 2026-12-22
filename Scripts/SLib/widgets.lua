@@ -21,7 +21,9 @@ local function get_font_object()
     if is_valid(font_obj) then
         return font_obj
     end
-    local f = safe(function() return StaticFindObject("/Engine/EngineFonts/Roboto.Roboto") end)
+    local f = safe(function()
+        return StaticFindObject("/Engine/EngineFonts/Roboto.Roboto")
+    end)
     if is_valid(f) then
         font_obj = f
         return f
@@ -33,8 +35,12 @@ end
 local classes = {}
 local function find_class(path)
     local cached = classes[path]
-    if is_valid(cached) then return cached end
-    local cls = safe(function() return StaticFindObject(path) end)
+    if is_valid(cached) then
+        return cached
+    end
+    local cls = safe(function()
+        return StaticFindObject(path)
+    end)
     if is_valid(cls) and (path:match("^/Script/UMG%.") or path == SMALL_BTN_CLASS) then
         classes[path] = cls
     end
@@ -57,7 +63,9 @@ function widgets.construct(tree, class_path)
 end
 
 local function set_button_text(btn, text)
-    if not is_valid(btn) then return end
+    if not is_valid(btn) then
+        return
+    end
     pcall(function()
         if btn.Text_Main and btn.Text_Main:IsValid() then
             btn.Text_Main:SetText(FText(tostring(text or "")))
@@ -67,21 +75,39 @@ end
 
 function widgets.blueprint(pc, asset)
     local lib = find_class(WIDGET_LIB_PATH)
-    if not is_valid(lib) or not is_valid(pc) then return end
+    if not is_valid(lib) or not is_valid(pc) then
+        return
+    end
     local path = asset .. "." .. asset:match("[^/]+$") .. "_C"
     local cls = find_class(path)
     if not is_valid(cls) then
-        pcall(function() LoadAsset(asset) end)
+        pcall(function()
+            LoadAsset(asset)
+        end)
         cls = find_class(path)
     end
-    if is_valid(cls) then return safe(function() return lib:Create(pc, cls, pc) end) end
+    if is_valid(cls) then
+        return safe(function()
+            return lib:Create(pc, cls, pc)
+        end)
+    end
 end
 
 function widgets.hovered(button)
-    if not is_valid(button) then return false end
-    if safe(function() return button:IsHovered() end) then return true end
-    local inner = safe(function() return button.WBP_PalInvisibleButton end)
-    return is_valid(inner) and safe(function() return inner:IsHovered() end) == true
+    if not is_valid(button) then
+        return false
+    end
+    if safe(function()
+        return button:IsHovered()
+    end) then
+        return true
+    end
+    local inner = safe(function()
+        return button.WBP_PalInvisibleButton
+    end)
+    return is_valid(inner) and safe(function()
+        return inner:IsHovered()
+    end) == true
 end
 
 function widgets.button(ui, label, on_click)
@@ -99,9 +125,15 @@ end
 
 function widgets.text(tree, text, size, color, hit_test_invisible, auto_wrap)
     local tb = widgets.construct(tree, "/Script/UMG.TextBlock")
-    if not tb then return nil end
-    pcall(function() tb:SetText(FText(tostring(text or ""))) end)
-    pcall(function() tb:SetColorAndOpacity(slate_color(color)) end)
+    if not tb then
+        return nil
+    end
+    pcall(function()
+        tb:SetText(FText(tostring(text or "")))
+    end)
+    pcall(function()
+        tb:SetColorAndOpacity(slate_color(color))
+    end)
     local fobj = get_font_object()
     pcall(function()
         local font = tb.Font
@@ -112,35 +144,53 @@ function widgets.text(tree, text, size, color, hit_test_invisible, auto_wrap)
         tb:SetFont(font)
     end)
     if auto_wrap then
-        pcall(function() tb:SetAutoWrapText(true) end)
-        pcall(function() tb.AutoWrapText = true end)
+        pcall(function()
+            tb:SetAutoWrapText(true)
+        end)
+        pcall(function()
+            tb.AutoWrapText = true
+        end)
     end
     if hit_test_invisible then
-        pcall(function() tb:SetVisibility(VIS_HIT_TEST_INVISIBLE) end)
+        pcall(function()
+            tb:SetVisibility(VIS_HIT_TEST_INVISIBLE)
+        end)
     end
     return tb
 end
 
 function widgets.border(tree, color, hit_test_invisible)
     local b = widgets.construct(tree, "/Script/UMG.Border")
-    if not b then return nil end
-    pcall(function() b:SetBrushColor(color) end)
+    if not b then
+        return nil
+    end
+    pcall(function()
+        b:SetBrushColor(color)
+    end)
     if hit_test_invisible then
-        pcall(function() b:SetVisibility(VIS_HIT_TEST_INVISIBLE) end)
+        pcall(function()
+            b:SetVisibility(VIS_HIT_TEST_INVISIBLE)
+        end)
     end
     return b
 end
 
 function widgets.add(canvas, child, x, y, w, h, z)
-    if not is_valid(canvas) or not is_valid(child) then return nil end
-    local slot = safe(function() return canvas:AddChildToCanvas(child) end)
+    if not is_valid(canvas) or not is_valid(child) then
+        return nil
+    end
+    local slot = safe(function()
+        return canvas:AddChildToCanvas(child)
+    end)
     if is_valid(slot) then
         pcall(function()
             slot:SetAnchors({ Minimum = { X = 0, Y = 0 }, Maximum = { X = 0, Y = 0 } })
             slot:SetAlignment({ X = 0, Y = 0 })
             slot:SetPosition({ X = x, Y = y })
             slot:SetSize({ X = w, Y = h })
-            if z then slot:SetZOrder(z) end
+            if z then
+                slot:SetZOrder(z)
+            end
         end)
     end
     return slot
@@ -148,28 +198,42 @@ end
 
 function widgets.release(ui)
     for address, fn in pairs(ui.actions or {}) do
-        if actions[address] == fn then actions[address] = nil end
+        if actions[address] == fn then
+            actions[address] = nil
+        end
     end
     ui.actions = {}
 end
 
 function widgets.install()
-    if installed then return true end
-    pcall(function() LoadAsset(SMALL_BTN_ASSET) end)
+    if installed then
+        return true
+    end
+    pcall(function()
+        LoadAsset(SMALL_BTN_ASSET)
+    end)
     local ok, err = pcall(function()
         RegisterHook(SMALL_BTN_CLICK_FN, function(self_param)
             local address = addr_of(unwrap(self_param))
             local fn = actions[address]
-            if not fn then return end
+            if not fn then
+                return
+            end
             -- Leave ProcessEvent before changing the widget tree. A rebuild retires pending clicks.
             ExecuteInGameThread(function()
-                if actions[address] ~= fn then return end
+                if actions[address] ~= fn then
+                    return
+                end
                 local success, message = pcall(fn)
-                if not success then print("[SLib] UI callback failed: " .. tostring(message) .. "\n") end
+                if not success then
+                    print("[SLib] UI callback failed: " .. tostring(message) .. "\n")
+                end
             end)
         end)
     end)
-    if not ok then print("[SLib] Button hook unavailable: " .. tostring(err) .. "\n") end
+    if not ok then
+        print("[SLib] Button hook unavailable: " .. tostring(err) .. "\n")
+    end
     installed = ok
     return ok
 end

@@ -16,14 +16,19 @@ local bases = monitor.snapshot_bases(false)
 for _, base in ipairs(bases) do
     if #base.pals > 0 then
         local camp = assert(base.camp_model)
-        local director = ue.safe(function() return camp:GetWorkerDirector() end) or camp.WorkerDirector
-        local container = ue.safe(function() return director:GetCharacterContainer() end)
-            or director.CharacterContainer or director.TargetContainer
+        local director = ue.safe(function()
+            return camp:GetWorkerDirector()
+        end) or camp.WorkerDirector
+        local container = ue.safe(function()
+            return director:GetCharacterContainer()
+        end) or director.CharacterContainer or director.TargetContainer
         local by_id = {}
         for i = 0, container:Num() - 1 do
             local slot, entry = pals.inspect(container, i)
             assert(slot, "Worker slot unreadable")
-            if entry then by_id[entry.stable_id] = entry end
+            if entry then
+                by_id[entry.stable_id] = entry
+            end
         end
         for _, worker in ipairs(base.pals) do
             local entry = by_id[worker.stable_id]

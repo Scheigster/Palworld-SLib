@@ -40,9 +40,7 @@ def check(message, title_only=False):
     migration = re.search(r"^BREAKING CHANGE: \S", body, re.MULTILINE)
     if re.search(r"^BREAKING CHANGE:", body, re.MULTILINE) and not migration:
         sys.exit("Complete the BREAKING CHANGE: <instructions> footer.")
-    prose = [
-        line for line in body.splitlines() if line.strip() and not re.match(r"^(?:#|[\w-]+:)", line)
-    ]
+    prose = [line for line in body.splitlines() if line.strip() and not re.match(r"^(?:#|[\w-]+:)", line)]
     if match[1] and not (migration or prose):
         sys.exit("Explain migration in the body or a BREAKING CHANGE: <instructions> footer.")
 

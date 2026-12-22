@@ -15,19 +15,31 @@ local function label(ui, value, x, y, width, height, size, color, left)
                 text:SetFont(font)
             end)
         end
-        pcall(function() text:SetJustification(left and 0 or 1) end)
-        pcall(function() text:SetClipping(1) end)
-        pcall(function() text:SetTextOverflowPolicy(1) end)
+        pcall(function()
+            text:SetJustification(left and 0 or 1)
+        end)
+        pcall(function()
+            text:SetClipping(1)
+        end)
+        pcall(function()
+            text:SetTextOverflowPolicy(1)
+        end)
         local slot = add(ui.panel, text, x, y, width, height, 4)
         if width == 0 and valid(slot) then
-            pcall(function() slot:SetAlignment({ X = 0.5, Y = 0.5 }) end)
-            pcall(function() slot:SetAutoSize(true) end)
+            pcall(function()
+                slot:SetAlignment({ X = 0.5, Y = 0.5 })
+            end)
+            pcall(function()
+                slot:SetAutoSize(true)
+            end)
         end
     end
 end
 
 local function round(widget, property)
-    if not valid(widget) then return end
+    if not valid(widget) then
+        return
+    end
     pcall(function()
         local brush = widget[property]
         brush.DrawAs = 4 -- RoundedBox
@@ -38,7 +50,9 @@ end
 
 local function rect(ui, color, x, y, w, h, z, circular)
     local border = widgets.border(ui.tree, color, true)
-    if circular then round(border, "Background") end
+    if circular then
+        round(border, "Background")
+    end
     add(ui.panel, border, x, y, w, h, z)
     return border
 end
@@ -59,8 +73,12 @@ end
 local function window(ui, width, height)
     local bg = widgets.blueprint(ui.pc, "/Game/Pal/Blueprint/UI/UserInterface/Common/WBP_PalCommonWindow")
     if valid(bg) then
-        pcall(function() bg:SetVisibility(3) end)
-        if valid(add(ui.panel, bg, -8, -6, width + 16, height + 14, -2)) then return bg end
+        pcall(function()
+            bg:SetVisibility(3)
+        end)
+        if valid(add(ui.panel, bg, -8, -6, width + 16, height + 14, -2)) then
+            return bg
+        end
     end
     return rect(ui, rgb(7, 17, 25, 0.96), -8, -6, width + 16, height + 14, -2)
 end

@@ -34,10 +34,18 @@ def test_partial_move_is_confirmed_only_by_readback(move):
     """)
 
 
-@pytest.mark.parametrize("change", [
-    "view.scope='other'", "view.box[1].address=9", "view.box[1].count=8",
-    "view.bag[1].id='other'", "view.box[1]=nil", "view=nil", "assert(gate:cancel(ticket))",
-])
+@pytest.mark.parametrize(
+    "change",
+    [
+        "view.scope='other'",
+        "view.box[1].address=9",
+        "view.box[1].count=8",
+        "view.bag[1].id='other'",
+        "view.box[1]=nil",
+        "view=nil",
+        "assert(gate:cancel(ticket))",
+    ],
+)
 def test_interrupted_move_consumes_ticket_without_sending(move, change):
     move.execute(change + "\nassert(not gate:commit(ticket) and not gate:commit(ticket) and calls==0)")
 

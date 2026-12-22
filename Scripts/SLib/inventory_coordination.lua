@@ -5,20 +5,28 @@ local registry = prefix .. "claims"
 local fallback = {}
 
 local function get(key)
-    if ModRef then return ModRef:GetSharedVariable(key) end
+    if ModRef then
+        return ModRef:GetSharedVariable(key)
+    end
     return fallback[key]
 end
 
 local function put(key, value)
-    if ModRef then ModRef:SetSharedVariable(key, value) else fallback[key] = value end
+    if ModRef then
+        ModRef:SetSharedVariable(key, value)
+    else
+        fallback[key] = value
+    end
 end
 
 ---@param ctx SLib.Context?
 ---@return string?
 function shared.identity(ctx)
     if ctx and ctx.world and ctx.player and ctx.token and ctx.controller_id and ctx.pawn_id and ctx.box_id then
-        local key = table.concat({ctx.world, ctx.player, ctx.token, ctx.controller_id, ctx.pawn_id, ctx.box_id}, ":")
-        if not key:find("%s") then return key end
+        local key = table.concat({ ctx.world, ctx.player, ctx.token, ctx.controller_id, ctx.pawn_id, ctx.box_id }, ":")
+        if not key:find("%s") then
+            return key
+        end
     end
 end
 
@@ -40,12 +48,24 @@ end
 local refusals = prefix .. "refusals"
 local function record(self, resource, reason, blocker, held)
     local previous = get(refusals) or ""
-    local row = reason and table.concat({self.owner, self.scope, resource, reason,
-        blocker or self.owner, held or resource}, " ") .. "\n" or ""
+    local row = reason
+            and table.concat({
+                self.owner,
+                self.scope,
+                resource,
+                reason,
+                blocker or self.owner,
+                held or resource,
+            }, " ") .. "\n"
+        or ""
     local other = previous:gsub("(%S+) [^\n]+\n", function(owner)
-        if owner == self.owner then return "" end
+        if owner == self.owner then
+            return ""
+        end
     end)
-    if other .. row ~= previous then put(refusals, other .. row) end
+    if other .. row ~= previous then
+        put(refusals, other .. row)
+    end
     return false, reason, blocker
 end
 
@@ -54,31 +74,42 @@ function shared.diagnostics(ctx)
     local result = { claims = {}, refusals = {} }
     for owner, key, name in claims() do
         if not scope or key == "*" or key == scope then
-            table.insert(result.claims, {owner=owner, scope=key, resource=name})
+            table.insert(result.claims, { owner = owner, scope = key, resource = name })
         end
     end
-    for owner, key, name, reason, blocker, held in
-        (get(refusals) or ""):gmatch("(%S+) (%S+) (%S+) (%S+) (%S+) (%S+)\n") do
+    for owner, key, name, reason, blocker, held in (get(refusals) or ""):gmatch("(%S+) (%S+) (%S+) (%S+) (%S+) (%S+)\n") do
         if not scope or key == scope then
-            table.insert(result.refusals, {owner=owner, scope=key, resource=name,
-                reason=reason, blocker=blocker, held=held})
+            table.insert(
+                result.refusals,
+                { owner = owner, scope = key, resource = name, reason = reason, blocker = blocker, held = held }
+            )
         end
     end
     return result
 end
 
 local function update(self, resource, enabled)
-    if not resource then record(self) end
+    if not resource then
+        record(self)
+    end
     local rows, busy, resize = {}, false, false
     local function add(owner, scope, name)
         rows[#rows + 1] = owner .. " " .. scope .. " " .. name .. "\n"
-        if name == "busy" or name == "gesture" then busy = true end
-        if name == "resize" then resize = true end
+        if name == "busy" or name == "gesture" then
+            busy = true
+        end
+        if name == "resize" then
+            resize = true
+        end
     end
     for owner, scope, name in claims() do
-        if owner ~= self.owner or (resource and resource ~= name) then add(owner, scope, name) end
+        if owner ~= self.owner or (resource and resource ~= name) then
+            add(owner, scope, name)
+        end
     end
-    if enabled then add(self.owner, self.scope, resource) end
+    if enabled then
+        add(self.owner, self.scope, resource)
+    end
     put(registry, table.concat(rows))
     put(legacy_busy, busy)
     put(legacy_resize, resize)
@@ -91,7 +122,9 @@ end
 local function conflict(self, resource)
     for owner, scope, name in claims() do
         if owner ~= self.owner and (scope == "*" or scope == self.scope) then
-            if name == resource or (resource == "busy" and name == "gesture") then return owner, name end
+            if name == resource or (resource == "busy" and name == "gesture") then
+                return owner, name
+            end
         end
     end
     return false
@@ -102,35 +135,51 @@ function session:available()
 end
 
 local function acquire(self, resource)
-    if not self:current() then return false, "stale" end
+    if not self:current() then
+        return false, "stale"
+    end
     local anchor = resource:find("^anchor:")
     if not anchor then
-        if self.running then return record(self, resource, "running", self.owner, "busy") end
-        if self.dragging then return record(self, resource, "dragging", self.owner, "gesture") end
+        if self.running then
+            return record(self, resource, "running", self.owner, "busy")
+        end
+        if self.dragging then
+            return record(self, resource, "dragging", self.owner, "gesture")
+        end
     end
     local owner, held = conflict(self, anchor and resource or "busy")
-    if owner then return record(self, resource, "occupied", owner, held) end
+    if owner then
+        return record(self, resource, "occupied", owner, held)
+    end
     return true
 end
 
 function session:begin()
     local ok, reason, owner = acquire(self, "busy")
-    if not ok then return false, reason, owner end
+    if not ok then
+        return false, reason, owner
+    end
     update(self, "busy", true)
     self.running = true
     return true
 end
 
 function session:finish()
-    if self.running and self:current() then update(self, "busy", false) end
+    if self.running and self:current() then
+        update(self, "busy", false)
+    end
     self.running = false
 end
 
 function session:gesture(active)
-    if not self:current() then return false, "stale" end
+    if not self:current() then
+        return false, "stale"
+    end
     if active then
         local ok, reason, owner = acquire(self, "gesture")
-        if not ok then return false, reason, owner end
+        if not ok then
+            return false, reason, owner
+        end
     end
     self.dragging = active
     update(self, "gesture", active)
@@ -141,7 +190,9 @@ function session:claim(anchor)
     assert(anchor:match("^[%w_.:-]+$"))
     local name = "anchor:" .. anchor
     local ok, reason, owner = acquire(self, name)
-    if not ok then return false, reason, owner end
+    if not ok then
+        return false, reason, owner
+    end
     if not self.anchors[anchor] then
         update(self, name, true)
         self.anchors[anchor] = true
@@ -150,14 +201,18 @@ function session:claim(anchor)
 end
 
 function session:place(anchor)
-    if not self:current() then return nil, "stale" end
+    if not self:current() then
+        return nil, "stale"
+    end
     local secondary_anchor = anchor .. ":2"
     if self:claim(anchor) then
         self:release(secondary_anchor)
         return 1
     end
     local ok, reason, owner = self:claim(secondary_anchor)
-    if ok then return 2 end
+    if ok then
+        return 2
+    end
     return nil, reason, owner
 end
 
@@ -169,7 +224,9 @@ function session:release(anchor)
 end
 
 function session:block_resize(active)
-    if self:current() then update(self, "resize", active) end
+    if self:current() then
+        update(self, "resize", active)
+    end
 end
 
 function session:resize_blocked()
@@ -177,7 +234,9 @@ function session:resize_blocked()
 end
 
 function session:close()
-    if self:current() then update(self) end
+    if self:current() then
+        update(self)
+    end
     self.closed = true
 end
 
@@ -195,20 +254,32 @@ end
 -- independent ownership even when two mods call it from identical code.
 local legacy
 local function flag(name, active)
-    if not ModRef then return end
+    if not ModRef then
+        return
+    end
     legacy = legacy or { owner = "#" .. shared.next_id(), scope = "*" }
     update(legacy, name, active)
 end
 
-function shared.block_resize(active) flag("resize", active) end
-function shared.set_busy(active) flag("busy", active) end
+function shared.block_resize(active)
+    flag("resize", active)
+end
+function shared.set_busy(active)
+    flag("busy", active)
+end
 local function blocked(key, resource, ctx)
-    if get(key) ~= true then return false end
+    if get(key) ~= true then
+        return false
+    end
     local scope = shared.identity(ctx)
     return not scope or not not conflict({ scope = scope }, resource)
 end
 
-function shared.busy(ctx) return blocked(legacy_busy, "busy", ctx) end
-function shared.resize_blocked(ctx) return blocked(legacy_resize, "resize", ctx) end
+function shared.busy(ctx)
+    return blocked(legacy_busy, "busy", ctx)
+end
+function shared.resize_blocked(ctx)
+    return blocked(legacy_resize, "resize", ctx)
+end
 
 return shared

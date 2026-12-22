@@ -8,7 +8,9 @@ local journal = {}
 function journal.read(path)
     local file, err, code = io.open(path, "rb")
     if not file then
-        if code == 2 then return nil end
+        if code == 2 then
+            return nil
+        end
         error(err)
     end
     local data, issue = file:read(1024 * 1024 + 1)
@@ -44,19 +46,29 @@ local function save(path, record, validate, keep_backup)
     local previous = journal.load(path, validate)
     local tmp, backup = path .. ".tmp", path .. ".bak"
     local file = io.open(tmp, "wb")
-    if not file then return false end
+    if not file then
+        return false
+    end
     local wrote = file:write(data)
-    if not file:close() or not wrote then return false end
+    if not file:close() or not wrote then
+        return false
+    end
     -- Windows rename cannot replace a file. Preserve the old copy across both renames.
     if previous then
         os.remove(backup)
-        if not os.rename(path, backup) then return false end
+        if not os.rename(path, backup) then
+            return false
+        end
     end
     if not os.rename(tmp, path) then
-        if previous then os.rename(backup, path) end
+        if previous then
+            os.rename(backup, path)
+        end
         return false
     end
-    if previous and not keep_backup then os.remove(backup) end
+    if previous and not keep_backup then
+        os.remove(backup)
+    end
     return true
 end
 

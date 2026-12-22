@@ -13,20 +13,30 @@ end
 ---@return SLib.Translate
 function i18n.catalog(rows, languages, fallback)
     local columns = {}
-    for i, lang in ipairs(languages) do columns[lang] = i end
+    for i, lang in ipairs(languages) do
+        columns[lang] = i
+    end
     local default = assert(columns[fallback], "Unknown fallback language")
     local function format(text, ...)
-        if type(text) ~= "string" then return end
+        if type(text) ~= "string" then
+            return
+        end
         local ok, result = pcall(string.format, text, ...)
-        if ok then return result end
+        if ok then
+            return result
+        end
     end
     return function(locale, key, ...)
         local row = rows[key]
-        if not row then return key end
+        if not row then
+            return key
+        end
         local column = columns[i18n.language(locale)]
         if column and column ~= default then
             local translated = format(row[column], ...)
-            if translated then return translated end
+            if translated then
+                return translated
+            end
         end
         return format(row[default], ...) or key
     end

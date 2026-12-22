@@ -25,8 +25,12 @@ local function unwrap_number(v, fallback)
 end
 
 local function get_font()
-    if valid(cached_font) then return cached_font end
-    local font = ue.safe(function() return StaticFindObject("/Engine/EngineFonts/Roboto.Roboto") end)
+    if valid(cached_font) then
+        return cached_font
+    end
+    local font = ue.safe(function()
+        return StaticFindObject("/Engine/EngineFonts/Roboto.Roboto")
+    end)
     if valid(font) then
         cached_font = font
         return font
@@ -114,18 +118,21 @@ function hud_toast.register_hook()
         return true
     end
     local ok = pcall(function()
-        RegisterHook("/Game/Pal/Blueprint/UI/BP_PalHUD_InGame.BP_PalHUD_InGame_C:ReceiveDrawHUD", function(self_param, size_x, size_y)
-            if timer_frames <= 0 then
-                return
+        RegisterHook(
+            "/Game/Pal/Blueprint/UI/BP_PalHUD_InGame.BP_PalHUD_InGame_C:ReceiveDrawHUD",
+            function(self_param, size_x, size_y)
+                if timer_frames <= 0 then
+                    return
+                end
+                local hud = ue.unwrap(self_param)
+                if not valid(hud) then
+                    return
+                end
+                local w = unwrap_number(size_x, 1920)
+                local h = unwrap_number(size_y, 1080)
+                draw_toast(hud, w, h)
             end
-            local hud = ue.unwrap(self_param)
-            if not valid(hud) then
-                return
-            end
-            local w = unwrap_number(size_x, 1920)
-            local h = unwrap_number(size_y, 1080)
-            draw_toast(hud, w, h)
-        end)
+        )
     end)
     if ok then
         is_hooked = true
@@ -137,17 +144,27 @@ function hud_toast.connect(root, log, name)
     local chunk = loadfile(root .. "/../DarnToasts/Scripts/ToastLib.lua")
     local channel
     if chunk then
-        local ok, result = pcall(function() return chunk().new(name) end)
-        if ok then channel = result else log("DarnToasts unavailable: %s", tostring(result)) end
+        local ok, result = pcall(function()
+            return chunk().new(name)
+        end)
+        if ok then
+            channel = result
+        else
+            log("DarnToasts unavailable: %s", tostring(result))
+        end
     end
     return function(message, duration, critical)
         if channel then
             local ok, delivered = pcall(function()
-                if channel.muted() then return not critical end
+                if channel.muted() then
+                    return not critical
+                end
                 channel.notify((message:gsub("[\r\n]+", " · ")))
                 return true
             end)
-            if ok and delivered then return end
+            if ok and delivered then
+                return
+            end
             if not ok then
                 log("DarnToasts failed: %s", tostring(delivered))
                 channel = nil

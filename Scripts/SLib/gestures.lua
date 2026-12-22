@@ -5,14 +5,18 @@ function gestures.button(limits)
     local start, deadline, single, second, edge_frame, held
     return function(now, down, edges)
         local quick = edges and edge_frame ~= now
-        if quick then edge_frame = now end
+        if quick then
+            edge_frame = now
+        end
         if held then
             held = down
             return
         end
         local result
         if deadline and now > deadline then
-            if single then result = "tap" end
+            if single then
+                result = "tap"
+            end
             deadline = nil
         end
         if down then
@@ -29,7 +33,10 @@ function gestures.button(limits)
             local double = start and second or deadline ~= nil
             start = nil
             if elapsed <= limits.click then
-                if double then deadline = nil return "double" end
+                if double then
+                    deadline = nil
+                    return "double"
+                end
                 single, deadline = elapsed <= limits.tap, now + limits.gap
             end
         end

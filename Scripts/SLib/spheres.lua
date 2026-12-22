@@ -22,9 +22,13 @@ for i, entry in ipairs(spheres.list) do
 end
 
 local function normalize_id(id)
-    if type(id) ~= "string" then return nil end
+    if type(id) ~= "string" then
+        return nil
+    end
     local trimmed = id:match("^%s*(.-)%s*$")
-    if trimmed == "" then return nil end
+    if trimmed == "" then
+        return nil
+    end
     local found = spheres.by_id[trimmed] or by_lower[trimmed:lower()]
     return found and found.id or trimmed
 end

@@ -117,25 +117,28 @@ def test_scoped_operations_gestures_and_anchor_release(state):
     a.execute('assert(s:claim("Head") and s:gesture(true))')
     b.execute('assert(not s:claim("Head") and s:claim("Body") and not s:begin())')
     c.execute('assert(not s:gesture(true) and not s:claim("Head"))')
-    a.execute('s:gesture(false)')
-    b.execute('assert(s:begin() and not s:begin())')
-    a.execute('assert(not s:begin() and not s:gesture(true))')
+    a.execute("s:gesture(false)")
+    b.execute("assert(s:begin() and not s:begin())")
+    a.execute("assert(not s:begin() and not s:gesture(true))")
     c.execute('ctx.pawn_id=9 other=api.session("C",ctx) assert(other:begin() and other:claim("Head"))')
-    b.execute('s:close()')
-    a.execute('assert(s:begin() and not s:begin()) nextSession=api.session("A",ctx) assert(nextSession:begin()) s:close()')
+    b.execute("s:close()")
+    a.execute(
+        'assert(s:begin() and not s:begin()) nextSession=api.session("A",ctx) assert(nextSession:begin()) s:close()'
+    )
     b.execute('s=api.session("B",ctx) assert(s:claim("Head") and not s:begin())')
-    a.execute('nextSession:block_resize(true) nextSession:finish()')
-    b.execute('assert(s:begin() and s:resize_blocked())')
-    c.execute('assert(not other:resize_blocked() and not api.resize_blocked(ctx))')
-    a.execute('nextSession:close()')
-    b.execute('assert(not s:resize_blocked())')
+    a.execute("nextSession:block_resize(true) nextSession:finish()")
+    b.execute("assert(s:begin() and s:resize_blocked())")
+    c.execute("assert(not other:resize_blocked() and not api.resize_blocked(ctx))")
+    a.execute("nextSession:close()")
+    b.execute("assert(not s:resize_blocked())")
 
 
 @pytest.mark.parametrize("order", ["ABC", "CBA"])
 def test_views_share_one_anchor_and_retire_pending_input(state, order):
     mods = {name: state() for name in order}
     for name, runtime in mods.items():
-        runtime.execute("""
+        runtime.execute(
+            """
             local view = require("SLib.inventory_view")
             local function widget(id)
                 return {IsValid=function() return true end, GetAddress=function() return id end,
@@ -179,7 +182,9 @@ def test_views_share_one_anchor_and_retire_pending_input(state, order):
             }
             function poll() panel.poll(ctx,false,poll) end
             poll()
-        """, name)
+        """,
+            name,
+        )
     a, b, c = (mods[name] for name in order)
     a.execute("assert(cell, 'cell') hooks.click(button) assert(queued, 'click')")
     b.execute("assert(cell and cell.column==2 and api.busy()) hooks.click(button) assert(not queued)")
@@ -197,7 +202,9 @@ def test_views_share_one_anchor_and_retire_pending_input(state, order):
     """)
     c.execute("assert(not cell and api.busy())")
     a.execute("panel.close() queued() assert(not cell.panel.parent and calls==0)")
-    b.execute("poll() assert(cell.column==1 and not old.panel.parent and not api.busy()) hooks.click(button) ctx.pawn_id=9 queued() assert(calls==0)")
+    b.execute(
+        "poll() assert(cell.column==1 and not old.panel.parent and not api.busy()) hooks.click(button) ctx.pawn_id=9 queued() assert(calls==0)"
+    )
     b.execute("poll()")
     c.execute("poll() assert(cell) hooks.click(button) queued() assert(calls==1)")
 
@@ -215,16 +222,16 @@ def test_diagnostics_explain_contention_across_states_and_clear_on_release(state
         ctx.pawn_id=9
         assert(#api.diagnostics(ctx).claims==0 and #api.diagnostics(ctx).refusals==0)
     """)
-    peer.execute('assert(not s:begin())')
+    peer.execute("assert(not s:begin())")
     observer.execute("""
         local r=api.diagnostics().refusals[1]
         assert(r.resource=="busy" and r.held=="gesture" and r.blocker=="Tools")
     """)
-    owner.execute('s:close()')
-    peer.execute('assert(s:begin()) assert(not s:begin())')
+    owner.execute("s:close()")
+    peer.execute("assert(s:begin()) assert(not s:begin())")
     observer.execute('assert(api.diagnostics().refusals[1].reason=="running")')
     peer.execute('next=api.session("Grid",ctx) assert(not s:claim("Head"))')
-    observer.execute('assert(#api.diagnostics().claims==0 and #api.diagnostics().refusals==0)')
+    observer.execute("assert(#api.diagnostics().claims==0 and #api.diagnostics().refusals==0)")
 
 
 @pytest.mark.parametrize("first,second", [("Tools", "Grid"), ("Grid", "Tools")])
@@ -235,11 +242,11 @@ def test_second_view_keeps_its_column_until_primary_is_free(state, first, second
     a.execute('assert(s:place("Head")==1)')
     b.execute('assert(s:place("Head")==2 and s:place("Head")==2)')
     c.execute('assert(not s:place("Head") and #api.diagnostics(ctx).claims==2)')
-    a.execute('s:close()')
+    a.execute("s:close()")
     b.execute('assert(s:place("Head")==1 and #api.diagnostics(ctx).claims==1)')
     c.execute('assert(s:place("Head")==2)')
-    b.execute('s:close()')
-    c.execute('s:close() assert(#api.diagnostics().claims==0)')
+    b.execute("s:close()")
+    c.execute("s:close() assert(#api.diagnostics().claims==0)")
 
 
 @pytest.fixture
@@ -382,11 +389,14 @@ def test_container_sources_deduplicate_common_and_invalidate_old_readers(state):
     client.execute("assert(stock.reader(ctx)(ctx).PalSphere==8)")
 
 
-@pytest.mark.parametrize("counts,parts,expected", [
-    ("{PalSphere=1}", '{["0123456789ABCDEF0123456789ABCDEF"]={PalSphere=2}}', None),
-    ("{PalSphere=2}", '{["0123456789ABCDEF0123456789ABCDEF"]={PalSphere=2}}', {"PalSphere": 2}),
-    ("{}", "{}", {}),
-])
+@pytest.mark.parametrize(
+    "counts,parts,expected",
+    [
+        ("{PalSphere=1}", '{["0123456789ABCDEF0123456789ABCDEF"]={PalSphere=2}}', None),
+        ("{PalSphere=2}", '{["0123456789ABCDEF0123456789ABCDEF"]={PalSphere=2}}', {"PalSphere": 2}),
+        ("{}", "{}", {}),
+    ],
+)
 def test_standalone_total_requires_a_consistent_breakdown(state, counts, parts, expected):
     publisher, client = state(), state()
     publisher.execute('stock.publish("Example.stock", ctx)')

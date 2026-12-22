@@ -16,19 +16,24 @@ local text = require("SLib.i18n").catalog({
 }, { "fr", "en" }, "en")
 
 local language
-local grid = { row = 2, items = {
-    { key = "Giga", empty_icon = "PalSphere_Giga" },
-    { key = "Hyper", empty_icon = "PalSphere_Tera" },
-    { key = "Ultra", empty_icon = "PalSphere_Master" },
-    { key = "Mega", empty_icon = "PalSphere_Mega" },
-} }
+local grid = {
+    row = 2,
+    items = {
+        { key = "Giga", empty_icon = "PalSphere_Giga" },
+        { key = "Hyper", empty_icon = "PalSphere_Tera" },
+        { key = "Ultra", empty_icon = "PalSphere_Master" },
+        { key = "Mega", empty_icon = "PalSphere_Mega" },
+    },
+}
 local slot = { row = 1, key = "preview", empty_icon = "PalSphere", grid = grid }
 local panel = view.declare({
     owner = "SLibDemo",
     slots = { slot },
     read = function(ui)
         ui.state = { preview = ui.sample or false }
-        for _, item in ipairs(grid.items) do ui.state[item.key] = false end
+        for _, item in ipairs(grid.items) do
+            ui.state[item.key] = false
+        end
         grid.title = ui.caption or text(language, "choose")
         return ui.caption or "empty"
     end,
@@ -54,7 +59,9 @@ end
 
 local function refresh()
     local ctx = context.get_context()
-    if not ctx or not ue.safe(function() return ctx.pc.bShowMouseCursor end) then
+    if not ctx or not ue.safe(function()
+        return ctx.pc.bShowMouseCursor
+    end) then
         return panel.close()
     end
     panel.poll(ctx, false, refresh)
@@ -62,17 +69,23 @@ end
 
 local scheduled = false
 local function schedule()
-    if scheduled or not panel.active() then return end
+    if scheduled or not panel.active() then
+        return
+    end
     scheduled = true
     local function tick()
         scheduled = false
-        if not panel.idle() then refresh() end
+        if not panel.idle() then
+            refresh()
+        end
         schedule()
     end
     if ExecuteInGameThreadWithDelay then
         ExecuteInGameThreadWithDelay(150, tick)
     else
-        ExecuteWithDelay(150, function() ExecuteInGameThread(tick) end)
+        ExecuteWithDelay(150, function()
+            ExecuteInGameThread(tick)
+        end)
     end
 end
 

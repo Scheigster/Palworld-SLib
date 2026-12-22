@@ -21,7 +21,11 @@ end
 local function clear(ui)
     widgets.release(ui)
     for _, cell in ipairs(ui.cells) do
-        if valid(cell.panel) then pcall(function() cell.panel:RemoveFromParent() end) end
+        if valid(cell.panel) then
+            pcall(function()
+                cell.panel:RemoveFromParent()
+            end)
+        end
     end
     ui.cells, ui.by_row, ui.signature = {}, {}, nil
 end
@@ -32,7 +36,9 @@ local function release_row(ui, row)
 end
 
 local function release_rows(ui)
-    for row in pairs(ui.claimed) do release_row(ui, row) end
+    for row in pairs(ui.claimed) do
+        release_row(ui, row)
+    end
 end
 
 local function retire(ui)
@@ -52,24 +58,35 @@ function view.new(options)
         if active then
             retire(active)
             active.session:close()
-            if valid(active.host) then pcall(function() active.host:RemoveFromParent() end) end
+            if valid(active.host) then
+                pcall(function()
+                    active.host:RemoveFromParent()
+                end)
+            end
         end
         active = nil
     end
 
     function inventory.current(ui)
-        return ui and active == ui and not ui.suspended and ui.session:current()
-            and layout.visible(ui.page) and layout.equipment_visible(ui.page)
+        return ui
+            and active == ui
+            and not ui.suspended
+            and ui.session:current()
+            and layout.visible(ui.page)
+            and layout.equipment_visible(ui.page)
     end
 
     function inventory.live(ui)
         local ctx = context()
-        return coordination.identity(ctx) == ui.session.scope and ctx.holder_id == ui.holder
+        return coordination.identity(ctx) == ui.session.scope
+            and ctx.holder_id == ui.holder
             and layout.find_page(ctx.pc, ui.page) ~= nil
     end
 
     local function suspend_if_hidden(ui)
-        if layout.equipment_visible(ui.page) then return false end
+        if layout.equipment_visible(ui.page) then
+            return false
+        end
         if not ui.suspended then
             ui.suspended = true
             retire(ui)
@@ -93,15 +110,32 @@ function view.new(options)
     -- A submitted command always bypasses the display cache.
     function inventory.idle()
         local ui = active
-        if not ui or ui.busy or not valid(ui.pc) or not layout.visible(ui.page)
-            or safe(function() return ui.pc.bShowMouseCursor end) ~= true then return false end
-        if ui.ticks >= 5 or not ui.session:current() then return false end
+        if
+            not ui
+            or ui.busy
+            or not valid(ui.pc)
+            or not layout.visible(ui.page)
+            or safe(function()
+                return ui.pc.bShowMouseCursor
+            end) ~= true
+        then
+            return false
+        end
+        if ui.ticks >= 5 or not ui.session:current() then
+            return false
+        end
         ui.ticks = ui.ticks + 1
-        if suspend_if_hidden(ui) then return true end
-        if ui.suspended then return false end
+        if suspend_if_hidden(ui) then
+            return true
+        end
+        if ui.suspended then
+            return false
+        end
         if ui.signature then
             local rows = layout.find(ui)
-            if not rows then return false end
+            if not rows then
+                return false
+            end
             ui.rows = rows
             place(ui)
         end
@@ -122,21 +156,31 @@ function view.new(options)
         defer = defer or view.defer
         local function wake(page, setup)
             local id, token = address(page), capture()
-            if not id or not token or (queued and queued.id == id and not setup) then return end
+            if not id or not token or (queued and queued.id == id and not setup) then
+                return
+            end
             local ticket = { id = id }
             queued = ticket
             local function run(retry)
-                if queued ~= ticket then return end
+                if queued ~= ticket then
+                    return
+                end
                 queued = nil
-                if address(page) ~= id or token ~= capture() then return end
+                if address(page) ~= id or token ~= capture() then
+                    return
+                end
                 if mount(page, setup) == "pending" and not retry and not queued then
                     queued = ticket
-                    defer(function() run(true) end)
+                    defer(function()
+                        run(true)
+                    end)
                 end
             end
             defer(run, setup)
         end
-        layout.watch_page(wake, function(page) wake(page, true) end)
+        layout.watch_page(wake, function(page)
+            wake(page, true)
+        end)
     end
 
     function inventory.cancel_mount()
@@ -145,62 +189,116 @@ function view.new(options)
 
     function inventory.poll(ctx, busy, refresh, candidate, ...)
         local scope = coordination.identity(ctx)
-        if not scope then return inventory.close() end
-        if active and (scope ~= active.session.scope or ctx.holder_id ~= active.holder
-            or not active.session:current() or not layout.find_page(ctx.pc, active.page)) then inventory.close() end
+        if not scope then
+            return inventory.close()
+        end
+        if
+            active
+            and (
+                scope ~= active.session.scope
+                or ctx.holder_id ~= active.holder
+                or not active.session:current()
+                or not layout.find_page(ctx.pc, active.page)
+            )
+        then
+            inventory.close()
+        end
         if candidate then
             -- The active page passed the same ownership and visibility check above.
             if not active or address(active.page) ~= address(candidate) then
-                if not layout.find_page(ctx.pc, candidate) then return end
-                if active then inventory.close() end
+                if not layout.find_page(ctx.pc, candidate) then
+                    return
+                end
+                if active then
+                    inventory.close()
+                end
             end
-            if active and active.signature and address(active.pc) == address(ctx.pc) then return end
+            if active and active.signature and address(active.pc) == address(ctx.pc) then
+                return
+            end
         end
         if not active then
             local page = candidate or layout.find_page(ctx.pc)
-            if not page then return end
-            active = { page = page, pc = ctx.pc, holder = ctx.holder_id, actions = {}, cells = {}, by_row = {},
-                claimed = {}, columns = {}, count = 0, session = adapter.session(options.owner, ctx) }
+            if not page then
+                return
+            end
+            active = {
+                page = page,
+                pc = ctx.pc,
+                holder = ctx.holder_id,
+                actions = {},
+                cells = {},
+                by_row = {},
+                claimed = {},
+                columns = {},
+                count = 0,
+                session = adapter.session(options.owner, ctx),
+            }
             adapter.install_input(handlers, options.report)
         end
         local ui = active
         ui.ctx, ui.refresh = ctx, refresh or ui.refresh
         ui.ticks, ui.busy = 0, busy
-        if suspend_if_hidden(ui) then return end
+        if suspend_if_hidden(ui) then
+            return
+        end
         ui.suspended = nil
         if not valid(ui.canvas) or not valid(ui.tree) then
             local reason = layout.open(ui)
             if reason then
-                if candidate then return "pending" end
+                if candidate then
+                    return "pending"
+                end
                 return hide(ui, reason)
             end
         end
         local rows, source = layout.find(ui)
-        if candidate and not rows then return "pending" end
-        if not rows then return hide(ui, "geometry unavailable on " .. ui.root_class) end
-        if not widgets.install() then return hide(ui, "click hook unavailable") end
+        if candidate and not rows then
+            return "pending"
+        end
+        if not rows then
+            return hide(ui, "geometry unavailable on " .. ui.root_class)
+        end
+        if not widgets.install() then
+            return hide(ui, "click hook unavailable")
+        end
         ui.rows = rows
         -- Never move a target under a pending press or drag.
         if not (ui.drag or ui.dragging or ui.pending or ui.quick or ui.busy) then
             for _, row in ipairs(options.rows) do
                 if options.visible and not options.visible(ui, row) then
-                    if ui.claimed[row] then release_row(ui, row) end
+                    if ui.claimed[row] then
+                        release_row(ui, row)
+                    end
                 elseif ui.columns[row] ~= 1 then
                     local column = ui.session:place(anchors[row])
                     if column and column ~= ui.columns[row] then
-                        if not ui.claimed[row] then ui.count = ui.count + 1 end
+                        if not ui.claimed[row] then
+                            ui.count = ui.count + 1
+                        end
                         ui.columns[row], ui.claimed[row], ui.signature = column, true, nil
                     end
                 end
             end
         end
-        if ui.count == 0 then return end
+        if ui.count == 0 then
+            return
+        end
         local signature, reason = options.read(ui, ...)
-        if not signature then return hide(ui, reason or "inventory unavailable") end
+        if not signature then
+            return hide(ui, reason or "inventory unavailable")
+        end
         ui.warning = nil
         for _, c in ipairs(ui.cells) do
-            if not valid(c.panel) or address(safe(function() return c.panel:GetParent() end)) ~= address(c.host or ui.canvas)
-                or (options.changed and options.changed(ui, c)) then ui.signature = nil end
+            if
+                not valid(c.panel)
+                or address(safe(function()
+                    return c.panel:GetParent()
+                end)) ~= address(c.host or ui.canvas)
+                or (options.changed and options.changed(ui, c))
+            then
+                ui.signature = nil
+            end
         end
         if ui.signature ~= signature or #ui.cells ~= ui.count then
             clear(ui)
@@ -215,7 +313,9 @@ function view.new(options)
             end
         end
         place(ui)
-        if options.mounted then options.mounted(ui, source) end
+        if options.mounted then
+            options.mounted(ui, source)
+        end
         ui.attached = source
     end
 

@@ -16,9 +16,11 @@ local speed, reserve = rgb(0, 194, 248), rgb(242, 151, 64)
 local search_edge = rgb(129, 158, 163, 0.65)
 
 local function focused(button)
-    return valid(button) and safe(function()
-        return button:HasKeyboardFocus() or button:HasFocusedDescendants()
-    end) == true
+    return valid(button)
+        and safe(function()
+                return button:HasKeyboardFocus() or button:HasFocusedDescendants()
+            end)
+            == true
 end
 
 local function highlighted(button)
@@ -28,12 +30,22 @@ end
 -- CommonUI routes the Palbox cancel actions before Slate edits the text.
 local function editing(ui, active)
     if active and not ui.cancel_suspended and valid(ui.menu) then
-        if safe(function() return ui.menu.IsEnableCancelAction end) == false then return end
-        ui.cancel_suspended = pcall(function() ui.menu:ClearCancelAction() end)
+        if safe(function()
+            return ui.menu.IsEnableCancelAction
+        end) == false then
+            return
+        end
+        ui.cancel_suspended = pcall(function()
+            ui.menu:ClearCancelAction()
+        end)
     elseif not active and ui.cancel_suspended then
         ui.cancel_suspended = nil
-        if valid(ui.menu) and safe(function() return ui.menu:IsActivated() end) ~= false then
-            pcall(function() ui.menu:ResetCancelAction() end)
+        if valid(ui.menu) and safe(function()
+            return ui.menu:IsActivated()
+        end) ~= false then
+            pcall(function()
+                ui.menu:ResetCancelAction()
+            end)
         end
     end
 end
@@ -41,11 +53,23 @@ end
 local function gauge(panel, source, x, y, value, fraction, color)
     label(panel, value and ("%g"):format(value) or "—", x, y, 108, 24, 14, white)
     local bar = widgets.construct(panel.tree, "/Script/UMG.ProgressBar")
-    if not valid(bar) then return end
-    if valid(source) then pcall(function() bar.WidgetStyle = source.WidgetStyle end) end
-    pcall(function() bar:SetVisibility(3) end)
-    pcall(function() bar:SetFillColorAndOpacity(color) end)
-    pcall(function() bar:SetPercent(fraction) end)
+    if not valid(bar) then
+        return
+    end
+    if valid(source) then
+        pcall(function()
+            bar.WidgetStyle = source.WidgetStyle
+        end)
+    end
+    pcall(function()
+        bar:SetVisibility(3)
+    end)
+    pcall(function()
+        bar:SetFillColorAndOpacity(color)
+    end)
+    pcall(function()
+        bar:SetPercent(fraction)
+    end)
     add(panel.panel, bar, x, y + 29, 108, 10, 3)
 end
 
@@ -76,12 +100,22 @@ local function option(panel, title, tooltip, x, y, w, h, action, background, pal
             wash:SetVisibility(1)
         end)
     end
-    panel.options[#panel.options + 1] = { frame = frame, button = button, tint = tint, wash = wash,
-        id = pal and pal.stable_id, index = pal and pal.slot_index }
+    panel.options[#panel.options + 1] = {
+        frame = frame,
+        button = button,
+        tint = tint,
+        wash = wash,
+        id = pal and pal.stable_id,
+        index = pal and pal.slot_index,
+    }
 end
 
 local function hovered_slot(ui)
-    if valid(ui.menu) then return widgets.address(safe(function() return ui.menu.CachedLastHoveredSlot end)) end
+    if valid(ui.menu) then
+        return widgets.address(safe(function()
+            return ui.menu.CachedLastHoveredSlot
+        end))
+    end
 end
 
 local function clear(ui)
@@ -90,11 +124,15 @@ local function clear(ui)
     if party_hover then
         -- Only release our bindings if another native slot hasn't taken them over.
         if valid(ui.screen) and hovered_slot(ui) == party_hover then
-            pcall(function() ui.screen:OnUnhoveredPartySlot_Internal() end)
+            pcall(function()
+                ui.screen:OnUnhoveredPartySlot_Internal()
+            end)
         end
         return
     end
-    if not preview or not valid(preview.detail) then return end
+    if not preview or not valid(preview.detail) then
+        return
+    end
     -- A native hover may have taken over between two samples.
     local handle = safe(function()
         local out = {}
@@ -102,7 +140,9 @@ local function clear(ui)
         return out.targetHandle or out.TargetHandle or result
     end)
     if widgets.address(handle) == preview.handle then
-        pcall(function() preview.detail:SetEmpty() end)
+        pcall(function()
+            preview.detail:SetEmpty()
+        end)
     end
 end
 
@@ -132,16 +172,26 @@ local function new(policy)
     local t = policy.text
 
     local function current(ui, pick, origin)
-        if not ui.current(ui) or ui.busy or ui.pick ~= pick then return false end
+        if not ui.current(ui) or ui.busy or ui.pick ~= pick then
+            return false
+        end
         local ctx = policy.get_context()
         origin = origin or ui.ctx
-        return ctx and origin and ctx.token == origin.token and ctx.pawn_id == origin.pawn_id
-            and ctx.controller_id == origin.controller_id and ctx.box_id == origin.box_id
-            and ctx.player == origin.player and ctx.world == origin.world and ctx.holder_id == origin.holder_id
+        return ctx
+            and origin
+            and ctx.token == origin.token
+            and ctx.pawn_id == origin.pawn_id
+            and ctx.controller_id == origin.controller_id
+            and ctx.box_id == origin.box_id
+            and ctx.player == origin.player
+            and ctx.world == origin.world
+            and ctx.holder_id == origin.holder_id
     end
 
     local function show_detail(ui, item)
-        if not valid(ui.screen) then return end
+        if not valid(ui.screen) then
+            return
+        end
         local slot, handle, kind
         if item.row then
             slot, handle = policy.party_preview(ui.ctx, item.row.pal)
@@ -149,25 +199,46 @@ local function new(policy)
         else
             local index
             slot, handle, index = policy.box_preview(ui.ctx, item.index, item.id)
-            if index then item.index = index end
+            if index then
+                item.index = index
+            end
             kind = BOX_SLOT
         end
         local id = widgets.address(handle)
-        if not id or not valid(slot) then return end
+        if not id or not valid(slot) then
+            return
+        end
         -- The party event also registers the PalStorageMenu actions and the bottom-right key guide.
         if item.row then
             local target = widgets.address(slot)
-            if target and pcall(function() ui.screen:OnHoveredPartySlot_Internal(slot) end)
-                and hovered_slot(ui) == target then
+            if
+                target
+                and pcall(function()
+                    ui.screen:OnHoveredPartySlot_Internal(slot)
+                end)
+                and hovered_slot(ui) == target
+            then
                 ui.party_hover = target
                 return
             end
         end
-        local detail = safe(function() return ui.screen.WBP_IngameMenu_PalBox_PalDetail end)
-        if not valid(detail) then return end
-        local ok = pcall(function() ui.screen["Display Pal Detail"](ui.screen, slot, kind) end)
-        if not ok then ok = pcall(function() detail:BindFromHandle(handle) end) end
-        if ok then ui.preview = { detail = detail, handle = id } end
+        local detail = safe(function()
+            return ui.screen.WBP_IngameMenu_PalBox_PalDetail
+        end)
+        if not valid(detail) then
+            return
+        end
+        local ok = pcall(function()
+            ui.screen["Display Pal Detail"](ui.screen, slot, kind)
+        end)
+        if not ok then
+            ok = pcall(function()
+                detail:BindFromHandle(handle)
+            end)
+        end
+        if ok then
+            ui.preview = { detail = detail, handle = id }
+        end
     end
 
     function picker.hover(ui, choice)
@@ -176,7 +247,11 @@ local function new(policy)
             if ui.close_active ~= active then
                 ui.close_active = active
                 pcall(function()
-                    if active then ui.close_art:AnmEvent_Hover() else ui.close_art:AnmEvent_Unhover() end
+                    if active then
+                        ui.close_art:AnmEvent_Hover()
+                    else
+                        ui.close_art:AnmEvent_Unhover()
+                    end
                 end)
             end
         end
@@ -186,14 +261,18 @@ local function new(policy)
             local hot = highlighted(header.button)
             if hot ~= header.hot and valid(header.wash) then
                 header.hot = hot
-                pcall(function() header.wash:SetVisibility(hot and 3 or 1) end)
+                pcall(function()
+                    header.wash:SetVisibility(hot and 3 or 1)
+                end)
             end
         end
         if valid(ui.search_edge) then
             local active = typing or widgets.hovered(ui.search)
             if active ~= ui.search_active then
                 ui.search_active = active
-                pcall(function() ui.search_edge:SetBrushColor(active and focus or search_edge) end)
+                pcall(function()
+                    ui.search_edge:SetBrushColor(active and focus or search_edge)
+                end)
             end
         end
         for _, item in ipairs(ui.options or {}) do
@@ -206,26 +285,45 @@ local function new(policy)
             local hover = item == choice or (not item.id and highlighted(item.button))
             if hover ~= item.hover and valid(item.frame) then
                 item.hover = hover
-                if valid(item.wash) then pcall(function() item.wash:SetVisibility(hover and 3 or 1) end) end
+                if valid(item.wash) then
+                    pcall(function()
+                        item.wash:SetVisibility(hover and 3 or 1)
+                    end)
+                end
                 if item.arrow then
-                    pcall(function() item.frame.ArrowHover:SetVisibility(hover and 3 or 1) end)
+                    pcall(function()
+                        item.frame.ArrowHover:SetVisibility(hover and 3 or 1)
+                    end)
                 elseif item.tint then
-                    pcall(function() item.frame:SetColorAndOpacity(hover and focus or item.tint) end)
+                    pcall(function()
+                        item.frame:SetColorAndOpacity(hover and focus or item.tint)
+                    end)
                 else
-                    pcall(function() item.frame:SetBrushColor(hover and focus or edge) end)
+                    pcall(function()
+                        item.frame:SetBrushColor(hover and focus or edge)
+                    end)
                 end
             end
         end
-        if choice == ui.hovered_choice then return end
+        if choice == ui.hovered_choice then
+            return
+        end
         picker.clear(ui)
         ui.hovered_choice = choice
-        if choice then show_detail(ui, choice) end
+        if choice then
+            show_detail(ui, choice)
+        end
     end
 
     local function close_icon(ui, panel, x, size)
         local art = widgets.blueprint(ui.pc, "/Game/Pal/Blueprint/UI/UserInterface/MainMenu/WBP_Menu_btn")
-        if valid(art) and valid(safe(function() return art.WBP_PalInvisibleButton end))
-            and valid(add(panel.panel, art, x, 0, size, size, 3)) then
+        if
+            valid(art)
+            and valid(safe(function()
+                return art.WBP_PalInvisibleButton
+            end))
+            and valid(add(panel.panel, art, x, 0, size, size, 3))
+        then
             art:SetVisibility(3)
             ui.close_art = art
             return
@@ -233,15 +331,31 @@ local function new(policy)
         rect(panel, edge, x, 0, size, size, 1)
         rect(panel, rgb(136, 49, 49), x + 1, 1, size - 2, size - 2, 2)
         local icon = widgets.construct(ui.tree, "/Script/UMG.Image")
-        local source = native.child(safe(function() return ui.screen.WBP_Menu_btn.WidgetTree.RootWidget end), "Close")
-            or safe(function() return ui.screen.Close end)
-        local painted = valid(icon) and valid(source) and pcall(function() icon:SetBrush(source.Brush) end)
+        local source = native.child(
+            safe(function()
+                return ui.screen.WBP_Menu_btn.WidgetTree.RootWidget
+            end),
+            "Close"
+        ) or safe(function()
+            return ui.screen.Close
+        end)
+        local painted = valid(icon)
+            and valid(source)
+            and pcall(function()
+                icon:SetBrush(source.Brush)
+            end)
         if valid(icon) and not painted then
-            local texture = safe(function() return StaticFindObject(CLOSE_TEXTURE) end)
-            painted = valid(texture) and pcall(function() icon:SetBrushFromTexture(texture, false) end)
+            local texture = safe(function()
+                return StaticFindObject(CLOSE_TEXTURE)
+            end)
+            painted = valid(texture) and pcall(function()
+                icon:SetBrushFromTexture(texture, false)
+            end)
         end
         if painted then
-            pcall(function() icon:SetVisibility(3) end)
+            pcall(function()
+                icon:SetVisibility(3)
+            end)
             add(panel.panel, icon, x + 2, 2, 24, 24, 3)
         else
             label(panel, "×", x, 0, size, size, 18, white)
@@ -253,13 +367,17 @@ local function new(policy)
         close_icon(ui, panel, x, size)
         local close, pick = t(ui.lang, "close"), ui.pick
         ui.close_button = style.hit_area(panel, close, close, x, 0, size, size, function()
-            if not current(ui, pick) then return end
+            if not current(ui, pick) then
+                return
+            end
             ui.pick = nil
             refresh(ui)
             -- Slate cannot focus the replacement button until the next layout pass.
             local replacement, origin = ui.panel, ui.ctx
             ExecuteInGameThreadWithDelay(50, function()
-                if not current(ui, nil, origin) or ui.panel ~= replacement then return end
+                if not current(ui, nil, origin) or ui.panel ~= replacement then
+                    return
+                end
                 for _, cell in pairs(ui.cells or {}) do
                     if policy.origin(cell, pick) and valid(cell.button) then
                         pcall(function()
@@ -276,7 +394,9 @@ local function new(policy)
     function picker.release(ui)
         editing(ui, false)
         picker.clear(ui)
-        if ui.results then widgets.release(ui.results) end
+        if ui.results then
+            widgets.release(ui.results)
+        end
         ui.results, ui.search, ui.popup, ui.options = nil, nil, nil, nil
         ui.headers, ui.popup_top = nil, nil
         ui.search_edge, ui.search_active = nil, nil
@@ -289,24 +409,42 @@ local function new(policy)
         local layout, columns = pick.layout, policy.columns(pick)
         local pages = math.ceil(#choices / layout.count)
         pick.page = math.min(pick.page, math.max(1, pages))
-        local panel = { panel = widgets.construct(ui.tree, "/Script/UMG.CanvasPanel"), tree = ui.tree,
-            pc = ui.pc, font_source = ui.font_source, actions = {}, options = {} }
-        if not valid(add(ui.popup, panel.panel, 0, 0, WIDTH, layout.height, 5)) then return end
-        pcall(function() panel.panel:SetVisibility(4) end)
+        local panel = {
+            panel = widgets.construct(ui.tree, "/Script/UMG.CanvasPanel"),
+            tree = ui.tree,
+            pc = ui.pc,
+            font_source = ui.font_source,
+            actions = {},
+            options = {},
+        }
+        if not valid(add(ui.popup, panel.panel, 0, 0, WIDTH, layout.height, 5)) then
+            return
+        end
+        pcall(function()
+            panel.panel:SetVisibility(4)
+        end)
         ui.results, ui.options = panel, panel.options
         local first = (pick.page - 1) * layout.count
         local background = native.card_style(ui.last)
-        local hp = valid(ui.last) and safe(function() return ui.last.Gauge_HP end)
-        local hunger = valid(ui.last) and safe(function() return ui.last.Gauge_Hunger end)
+        local hp = valid(ui.last) and safe(function()
+            return ui.last.Gauge_HP
+        end)
+        local hunger = valid(ui.last) and safe(function()
+            return ui.last.Gauge_Hunger
+        end)
         for i = 1, layout.count do
             local row = choices[first + i]
-            if not row then break end
+            if not row then
+                break
+            end
             local pal, y = row.pal, 64 + (i - 1) * layout.pitch
             local tooltip, assign = policy.action(ui, pick, row)
             if assign then
                 local action = assign
                 assign = function()
-                    if current(ui, pick) and ui.results == panel then action() end
+                    if current(ui, pick) and ui.results == panel then
+                        action()
+                    end
                 end
             end
             local height = layout.pitch - 6
@@ -315,8 +453,17 @@ local function new(policy)
             y = y + (height - 64) / 2
             local left = pick.passives and 14 + height or 76
             local name_width = pick.passives and 198 - left or 178
-            label(panel, pal.display_name, left, y + 7, name_width, 25, pick.passives and 13 or 15,
-                not assign and muted or white, true)
+            label(
+                panel,
+                pal.display_name,
+                left,
+                y + 7,
+                name_width,
+                25,
+                pick.passives and 13 or 15,
+                not assign and muted or white,
+                true
+            )
             local detail = t(lang, "level", pal.level) .. "  ·  #" .. (pal.slot_index + 1)
             label(panel, detail, left, y + 33, name_width, 22, 12, muted, true)
             if pick.passives then
@@ -333,44 +480,72 @@ local function new(policy)
         label(panel, ("%d / %d"):format(pick.page, pages), 208, layout.footer, 104, 32, 14, white)
         local function page(title, x, step)
             local function change()
-                if not current(ui, pick) or ui.results ~= panel then return end
+                if not current(ui, pick) or ui.results ~= panel then
+                    return
+                end
                 pick.page = pick.page + step
                 picker.update(ui, true)
             end
             local arrow = widgets.blueprint(ui.pc, "/Game/Pal/Blueprint/UI/UserInterface/Common/WBP_Common_NumArrow")
-            if valid(arrow) and valid(safe(function() return arrow.ArrowHover end))
-                and valid(add(panel.panel, arrow, x + 13, layout.footer + 4, 16, 24, 3)) then
+            if
+                valid(arrow)
+                and valid(safe(function()
+                    return arrow.ArrowHover
+                end))
+                and valid(add(panel.panel, arrow, x + 13, layout.footer + 4, 16, 24, 3))
+            then
                 arrow:SetVisibility(3)
-                if step > 0 then arrow:SetRenderScale({ X = -1, Y = 1 }) end
+                if step > 0 then
+                    arrow:SetRenderScale({ X = -1, Y = 1 })
+                end
                 local button = style.hit_area(panel, title, nil, x, layout.footer, 42, 32, change)
                 panel.options[#panel.options + 1] = { button = button, frame = arrow, arrow = true }
             else
                 add(panel.panel, widgets.button(panel, title, change), x, layout.footer, 42, 32, 5)
             end
         end
-        if pick.page > 1 then page("<", 166, -1) end
-        if pick.page < pages then page(">", 312, 1) end
+        if pick.page > 1 then
+            page("<", 166, -1)
+        end
+        if pick.page < pages then
+            page(">", 312, 1)
+        end
     end
 
     function picker.update(ui, redraw)
-        if not ui.pick or not valid(ui.popup) then return end
-        local query = valid(ui.search) and safe(function() return ui.search:GetText():ToString() end) or ""
+        if not ui.pick or not valid(ui.popup) then
+            return
+        end
+        local query = valid(ui.search) and safe(function()
+            return ui.search:GetText():ToString()
+        end) or ""
         if query ~= (ui.pick.query or "") then
             ui.pick.query, ui.pick.page = query, 1
-        elseif not redraw then return end
+        elseif not redraw then
+            return
+        end
         picker.clear(ui)
         if ui.results then
             widgets.release(ui.results)
-            pcall(function() ui.results.panel:RemoveFromParent() end)
+            pcall(function()
+                ui.results.panel:RemoveFromParent()
+            end)
         end
         results(ui)
     end
 
     local function header_button(ui, panel, key, title, x, y, width, height, action)
         local wash = rect(panel, rgb(0, 194, 248, 0.14), x, y, width, height, 2)
-        if valid(wash) then pcall(function() wash:SetVisibility(1) end) end
-        local header = { button = style.hit_area(panel, title, nil, x, y, width, height, action),
-            wash = wash, strokes = {} }
+        if valid(wash) then
+            pcall(function()
+                wash:SetVisibility(1)
+            end)
+        end
+        local header = {
+            button = style.hit_area(panel, title, nil, x, y, width, height, action),
+            wash = wash,
+            strokes = {},
+        }
         ui.headers[key] = header
         return header
     end
@@ -382,15 +557,21 @@ local function new(policy)
         local active = rect(panel, focus, x, 25, width, 2, 3)
         local function indicate()
             if valid(active) then
-                pcall(function() active:SetRenderTranslation({ X = pick.passives and width or 0, Y = 0 }) end)
+                pcall(function()
+                    active:SetRenderTranslation({ X = pick.passives and width or 0, Y = 0 })
+                end)
             end
         end
         local function tab(key, show_passives, left)
             local title = t(ui.lang, key)
             label(panel, title, left, 3, width, 22, 12, white)
             header_button(ui, panel, key, title, left, 1, width, 26, function()
-                if not current(ui, pick) then return end
-                if pick.passives == show_passives then return end
+                if not current(ui, pick) then
+                    return
+                end
+                if pick.passives == show_passives then
+                    return
+                end
                 pick.passives = show_passives
                 indicate()
                 picker.update(ui, true)
@@ -417,9 +598,14 @@ local function new(policy)
     local function sort_header(ui, panel, column, title, x, width)
         local pick = ui.pick
         local function sort()
-            if not current(ui, pick) then return end
-            if pick.column == column then pick.ascending = not pick.ascending
-            else pick.ascending = column == "name" end
+            if not current(ui, pick) then
+                return
+            end
+            if pick.column == column then
+                pick.ascending = not pick.ascending
+            else
+                pick.ascending = column == "name"
+            end
             pick.column, pick.page = column, 1
             policy.sort(pick.choices, column, pick.ascending)
             sort_indicator(ui)
@@ -435,17 +621,23 @@ local function new(policy)
 
     local function popup_top(ui)
         local bounds = ui.bounds
-        local center = bounds.center_y or safe(function()
-            local w, h = ue.viewport(ui.layout_lib, ui.pc)
-            local point = ue.canvas_point(ui.layout_lib, ui.pc, ui.slate, ui.canvas, { X = w / 2, Y = h / 2 })
-            return point and point.Y or h / 2
-        end) or 540
+        local center = bounds.center_y
+            or safe(function()
+                local w, h = ue.viewport(ui.layout_lib, ui.pc)
+                local point = ue.canvas_point(ui.layout_lib, ui.pc, ui.slate, ui.canvas, { X = w / 2, Y = h / 2 })
+                return point and point.Y or h / 2
+            end)
+            or 540
         return (center - bounds.y) / bounds.scale - ui.pick.layout.height / 2
     end
 
     function picker.align(ui)
         local top = popup_top(ui)
-        if top ~= ui.popup_top and pcall(function() ui.popup.Slot:SetPosition({ X = 440, Y = top }) end) then
+        if
+            top ~= ui.popup_top and pcall(function()
+                ui.popup.Slot:SetPosition({ X = 440, Y = top })
+            end)
+        then
             ui.popup_top = top
         end
     end
@@ -453,15 +645,29 @@ local function new(policy)
     function picker.draw(ui, refresh)
         local pick, lang = ui.pick, ui.lang
         local columns = policy.columns(pick)
-        local camp = safe(function() return ui.screen.Canvas_PalCamp end)
-        pick.layout = valid(camp) and safe(function() return camp:IsVisible() end) and CAMP or FULL
+        local camp = safe(function()
+            return ui.screen.Canvas_PalCamp
+        end)
+        pick.layout = valid(camp) and safe(function()
+            return camp:IsVisible()
+        end) and CAMP or FULL
         local height = pick.layout.height
-        local panel = { panel = widgets.construct(ui.tree, "/Script/UMG.CanvasPanel"), tree = ui.tree,
-            pc = ui.pc, font_source = ui.font_source, actions = ui.actions, options = {} }
+        local panel = {
+            panel = widgets.construct(ui.tree, "/Script/UMG.CanvasPanel"),
+            tree = ui.tree,
+            pc = ui.pc,
+            font_source = ui.font_source,
+            actions = ui.actions,
+            options = {},
+        }
         ui.popup_top = popup_top(ui)
-        if not valid(add(ui.panel, panel.panel, 440, ui.popup_top, WIDTH, height, 60)) then return end
+        if not valid(add(ui.panel, panel.panel, 440, ui.popup_top, WIDTH, height, 60)) then
+            return
+        end
         -- Keep gaps between choices from passing clicks to the Palbox grid underneath.
-        pcall(function() panel.panel:SetVisibility(0) end)
+        pcall(function()
+            panel.panel:SetVisibility(0)
+        end)
         ui.popup = panel.panel
         native.dialog(panel, WIDTH, height)
         panel.head, panel.design = ui.head, { width = WIDTH, height = height }
@@ -473,7 +679,9 @@ local function new(policy)
         if valid(search) then
             ui.search_edge = rect(panel, search_edge, 12, 32, 158, 29, 6)
             rect(panel, rgb(17, 30, 36), 13, 33, 156, 27, 7)
-            local preset = safe(function() return ui.screen.WBP_CommonButton_Preset.WidgetTree.RootWidget end)
+            local preset = safe(function()
+                return ui.screen.WBP_CommonButton_Preset.WidgetTree.RootWidget
+            end)
             local source = native.child(native.child(preset, "Overlay_Default"), "Base")
             native.image(panel, source, 13, 33, 156, 27, 7)
             -- Set the Slate style before AddChildToCanvas constructs the editable widget.
@@ -484,18 +692,28 @@ local function new(policy)
                     font.TypefaceFontName = ui.font_source.Font.TypefaceFontName
                 end)
             end
-            pcall(function() search.WidgetStyle.Font.Size = 12 end)
+            pcall(function()
+                search.WidgetStyle.Font.Size = 12
+            end)
             pcall(function()
                 local color = search.WidgetStyle.ColorAndOpacity
                 color.SpecifiedColor = white
                 color.ColorUseRule = 0
             end)
-            pcall(function() search:SetClipping(1) end)
+            pcall(function()
+                search:SetClipping(1)
+            end)
         end
         if valid(add(panel.panel, search, 18, 35, 146, 24, 8)) then
             ui.search = search
-            pcall(function() search:SetHintText(FText(t(lang, "search"))) end)
-            if pick.query then pcall(function() search:SetText(FText(pick.query)) end) end
+            pcall(function()
+                search:SetHintText(FText(t(lang, "search")))
+            end)
+            if pick.query then
+                pcall(function()
+                    search:SetText(FText(pick.query))
+                end)
+            end
         end
         ui.headers = {}
         view_tabs(ui, panel)
