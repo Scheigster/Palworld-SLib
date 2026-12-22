@@ -243,6 +243,7 @@ end
 ---@return SLib.SlotReferencer
 function adapter.slot_referencer(existing)
     if is_valid(existing) then
+        ---@cast existing SLib.SlotReferencer
         return existing
     end
     local class = StaticFindObject("/Script/Engine.ObjectReferencer")
@@ -251,6 +252,7 @@ function adapter.slot_referencer(existing)
     local flags = EObjectFlags.RF_Transient | EObjectFlags.RF_MarkAsRootSet
     local ref = StaticConstructObject(class, outer, 0, flags)
     assert(is_valid(ref), "Could not construct slot referencer")
+    ---@cast ref SLib.SlotReferencer
     return ref
 end
 

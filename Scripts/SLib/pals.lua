@@ -166,9 +166,10 @@ function pals.passives(param)
 end
 
 function pals.vitals(pal)
-    local param = is_valid(pal.handle) and safe(function()
-        return pal.handle:TryGetIndividualParameter()
-    end)
+    local param = is_valid(pal.handle)
+        and safe(function()
+            return pal.handle:TryGetIndividualParameter()
+        end)
     local result = { hp = pal.dead and 0 or nil }
     if not is_valid(param) or (pal.stable_id and identity(pal.handle, param) ~= pal.stable_id) then
         return {}
@@ -240,6 +241,7 @@ function pals.inspect(container, idx, with_passives)
     if not handle then
         return slot, nil
     end
+    ---@cast idx integer
     local pal = pals.read(handle, idx, with_passives)
     if pal then
         return slot, pal

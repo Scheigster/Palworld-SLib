@@ -1,0 +1,32 @@
+{
+  "runtime.version": "Lua 5.4",
+  "runtime.path": [
+    "?.lua",
+    "Scripts/?.lua"
+  ],
+  "workspace.checkThirdParty": false,
+  "workspace.ignoreDir": [
+    ".tmp",
+    ".deps",
+    ".venv-live",
+    ".venv-dev",
+    "dist",
+    "docs-local",
+    "tests",
+    "tools",
+    "native",
+    "archive",
+    "examples",
+    "Scripts/SLib/json.lua",
+    "Scripts/PalDumper/vendor"
+  ],
+  "workspace.library": [
+    ".tmp/ue4ss",
+    "types"
+  ],
+  "diagnostics.severity": {
+    "undefined-global": "Error",
+    "lowercase-global": "Error",
+    "missing-parameter": "Error"
+  }
+}

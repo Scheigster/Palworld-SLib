@@ -348,9 +348,10 @@ local function new(policy)
             local texture = safe(function()
                 return StaticFindObject(CLOSE_TEXTURE)
             end)
-            painted = valid(texture) and pcall(function()
-                icon:SetBrushFromTexture(texture, false)
-            end)
+            painted = valid(texture)
+                and pcall(function()
+                    icon:SetBrushFromTexture(texture, false)
+                end)
         end
         if painted then
             pcall(function()
@@ -516,9 +517,11 @@ local function new(policy)
         if not ui.pick or not valid(ui.popup) then
             return
         end
-        local query = valid(ui.search) and safe(function()
-            return ui.search:GetText():ToString()
-        end) or ""
+        local query = valid(ui.search)
+                and safe(function()
+                    return ui.search:GetText():ToString()
+                end)
+            or ""
         if query ~= (ui.pick.query or "") then
             ui.pick.query, ui.pick.page = query, 1
         elseif not redraw then
@@ -634,7 +637,8 @@ local function new(policy)
     function picker.align(ui)
         local top = popup_top(ui)
         if
-            top ~= ui.popup_top and pcall(function()
+            top ~= ui.popup_top
+            and pcall(function()
                 ui.popup.Slot:SetPosition({ X = 440, Y = top })
             end)
         then

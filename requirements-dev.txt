@@ -1,0 +1,6 @@
+pytest==9.2.0
+lupa==2.9
+hypothesis==6.177.3
+sortedcontainers==2.4.0
+ruff==0.17.4
+openpyxl==3.1.5

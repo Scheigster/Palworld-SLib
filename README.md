@@ -73,3 +73,22 @@ Tests require Python 3.12, pytest, and lupa. `python -m pytest -q tests` uses is
 The mod uses the [Palworld Mod License 1.0](LICENSE).
 
 Bundled [json.lua v0.1.2](https://github.com/rxi/json.lua/tree/v0.1.2) retains its own MIT notice.
+
+## Offline quality checks
+
+Use Python 3.12 and PowerShell 7.4.6 or newer on Windows or Linux x64. From a fresh clone run
+
+```pwsh
+python -m venv .venv-dev
+./.venv-dev/Scripts/Activate.ps1
+python -m pip install -r requirements-dev.txt
+git config --local core.hooksPath .githooks
+git hook run pre-commit
+```
+
+On Linux activate with `./.venv-dev/bin/Activate.ps1`. The workspace setup also installs the hooks.
+The first check downloads verified StyLua, PSScriptAnalyzer, LuaLS and UE4SS types into ignored storage.
+Run `python tools/check_commit.py` to reproduce CI against the index, including partial commits.
+The hook checks formatting and diagnostics without editing files. CI also runs the test suites.
+Each reviewed entry in `tools/luals-baseline.txt` or `tools/pssa-baseline.txt` permits one matching finding.
+New occurrences and all errors block commits. Remove obsolete entries after fixes.

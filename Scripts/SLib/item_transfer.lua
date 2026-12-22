@@ -89,7 +89,9 @@ end
 
 -- Schedule observations only. The caller owns GameThread dispatch and session resolution.
 function transfer.observe(later, delays, read, matches, finish)
-    local next_attempt, cancelled = 1, false
+    ---@type integer?
+    local next_attempt = 1
+    local cancelled = false
     local function schedule(i)
         later(delays[i], function(owner)
             if cancelled or next_attempt ~= i then

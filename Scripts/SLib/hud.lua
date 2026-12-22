@@ -202,8 +202,9 @@ function interaction:anchor(pc, target)
             and box:IsVisible()
             and target.id
             and ue.address(ue.safe(function()
-                return object:GetOwner()
-            end)) == target.id
+                    return object:GetOwner()
+                end))
+                == target.id
         then
             return box, true
         end

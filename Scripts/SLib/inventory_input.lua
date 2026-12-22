@@ -282,7 +282,8 @@ function input.bind(view, options)
             return
         end
         if
-            not view.current(ui) or address(safe(function()
+            not view.current(ui)
+            or address(safe(function()
                 return ui.page.CurrentSlot
             end)) ~= id
         then
@@ -364,9 +365,10 @@ function input.bind(view, options)
         end
         local down = adapter.right_click(pc)
         local left, released = adapter.left_mouse(pc)
-        local dragging = valid(ui.widget_lib) and safe(function()
-            return ui.widget_lib:IsDragDropping()
-        end)
+        local dragging = valid(ui.widget_lib)
+            and safe(function()
+                return ui.widget_lib:IsDragDropping()
+            end)
         local ended = ui.dragging and dragging == false
         if ended then
             receiving(ui, false)
@@ -374,9 +376,10 @@ function input.bind(view, options)
         if (dragging and not ui.dragging) or (left and not ui.left) then
             ui.cancel_drag = false
             if not ui.drag then
-                local op = dragging and safe(function()
-                    return ui.widget_lib:GetDragDroppingContent()
-                end)
+                local op = dragging
+                    and safe(function()
+                        return ui.widget_lib:GetDragDroppingContent()
+                    end)
                 local payload = valid(op) and safe(function()
                     return op.Payload
                 end)

@@ -8,3 +8,8 @@ __pycache__/
 *.pdb
 *.obj
 live.local.toml
+.venv-dev/
+.tmp/
+.deps/
+.hypothesis/
+docs-local/

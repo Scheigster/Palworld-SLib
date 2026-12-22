@@ -1,0 +1,2 @@
+tools/Install-ModDirectory.ps1 | PSAvoidUsingWriteHost | Write-Host "Previous copy backed up to $backup"
+tools/Install-ModDirectory.ps1 | PSAvoidUsingWriteHost | Write-Host "Deployed $Destination"

@@ -9,15 +9,12 @@ end
 
 function tracker.new(policy)
     policy = policy or {}
-    return setmetatable(
-        {
-            same = policy.same or same_id,
-            grace = policy.grace or 0,
-            delay = policy.delay or 0,
-            challenge = policy.challenge,
-        },
-        tracker
-    )
+    return setmetatable({
+        same = policy.same or same_id,
+        grace = policy.grace or 0,
+        delay = policy.delay or 0,
+        challenge = policy.challenge,
+    }, tracker)
 end
 
 function tracker:reset()
