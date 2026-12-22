@@ -32,6 +32,15 @@ def test_server_resolves_only_the_supplied_authoritative_controller():
         local server=assert(c.network_context(pc,"server"))
         assert(server.world==world and server.player=="1-1-2-3" and server.party_guid=="10-1-2-3")
         assert(server.box_guid=="11-1-2-3" and not c.network_context(pc,"client",server))
+        local transmitter=pc.Transmitter
+        pc.Transmitter=nil
+        local reads=0
+        pc.GetTransmitter=function() reads=reads+1 return transmitter end
+        net.GetOwner=function() return transmitter end
+        assert(c.network_context(pc,"server") and reads==1)
+        net.GetOwner=function() return pc end
+        assert(not c.network_context(pc,"server"))
+        net.GetOwner=function() return transmitter end
         pc.HasAuthority=function() return false end
         pc.IsLocalPlayerController=function() return true end
         world=""

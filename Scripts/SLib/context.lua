@@ -97,7 +97,12 @@ end
 ---@field glider_comp? SLib.Object
 ---@field rider_comp? SLib.Object
 
-local function resolve(pc, peer)
+local function owned_by(obj, owner)
+    local address = ue.address(owner)
+    return address and is_valid(obj) and ue.address(safe(function() return obj:GetOwner() end)) == address
+end
+
+local function resolve(pc, peer, network)
     local player_state = safe(function() return pc.PlayerState end)
     if not is_valid(player_state) then
         return nil, "Missing PlayerState"
@@ -140,6 +145,7 @@ local function resolve(pc, peer)
     if not is_valid(pawn) or not is_valid(otomo_container) or not is_valid(palbox_container)
         or not is_valid(holder) or not is_valid(net) then return nil end
 
+    if network and not owned_by(net, transmitter) then return nil end
     local instance = not peer and safe(function() return FindFirstOf("PalGameInstance") end)
     local world = is_valid(instance) and to_text(safe(function() return instance:GetSelectedWorldSaveDirectoryName() end)) or ""
     if peer then
@@ -180,11 +186,6 @@ function adapter.get_context()
     return resolve(pc)
 end
 
-local function owned_by(obj, owner)
-    local address = ue.address(owner)
-    return address and is_valid(obj) and ue.address(safe(function() return obj:GetOwner() end)) == address
-end
-
 local function container_guid(container)
     local id = guid_to_string(safe(function() return container:GetId() end))
     if id ~= "0-0-0-0" then return id end
@@ -203,12 +204,10 @@ function adapter.network_context(pc, role, peer)
     else
         return
     end
-    local ctx = resolve(pc, peer)
+    local ctx = resolve(pc, peer, true)
     if not ctx or ctx.world == string.rep("0", 32) or not ctx.token or not ctx.box_id
         or not ctx.pawn_id or not ctx.holder_id or not owned_by(ctx.player_state, pc)
         or not owned_by(ctx.holder, pc) then return end
-    local transmitter = safe(function() return pc.Transmitter end)
-    if not owned_by(ctx.net_container, transmitter) then return end
     ctx.party_guid = container_guid(ctx.otomo_container)
     ctx.box_guid = container_guid(ctx.palbox_container)
     if not ctx.party_guid or not ctx.box_guid or ctx.party_guid == ctx.box_guid then return end
