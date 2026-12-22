@@ -77,10 +77,6 @@ end
 ---@class SLib.Context
 ---@field world string
 ---@field player string
----@field role? 'server'|'host'|'client'
----@field remote? boolean
----@field party_guid? string
----@field box_guid? string
 ---@field controller_id integer
 ---@field pawn_id integer
 ---@field token integer Party container address
@@ -97,12 +93,18 @@ end
 ---@field glider_comp? SLib.Object
 ---@field rider_comp? SLib.Object
 
-local function owned_by(obj, owner)
-    local address = ue.address(owner)
-    return address and is_valid(obj) and ue.address(safe(function() return obj:GetOwner() end)) == address
-end
-
-local function resolve(pc, peer, network)
+---Resolve again after deferral. Never persist a context.
+---@return SLib.Context?
+---@return string? reason
+function adapter.get_context()
+    local pc
+    for _, controller in ipairs(safe(function() return FindAllOf("PalPlayerController") end) or {}) do
+        if adapter.local_controller(controller) then
+            pc = controller
+            break
+        end
+    end
+    if not pc then return nil end
     local player_state = safe(function() return pc.PlayerState end)
     if not is_valid(player_state) then
         return nil, "Missing PlayerState"
@@ -145,13 +147,8 @@ local function resolve(pc, peer, network)
     if not is_valid(pawn) or not is_valid(otomo_container) or not is_valid(palbox_container)
         or not is_valid(holder) or not is_valid(net) then return nil end
 
-    if network and not owned_by(net, transmitter) then return nil end
-    local instance = not peer and safe(function() return FindFirstOf("PalGameInstance") end)
+    local instance = safe(function() return FindFirstOf("PalGameInstance") end)
     local world = is_valid(instance) and to_text(safe(function() return instance:GetSelectedWorldSaveDirectoryName() end)) or ""
-    if peer then
-        world = peer.world
-        if type(world) ~= "string" or #world ~= 32 then return nil end
-    end
     world = world:match("([^/\\]+)[/\\]?$")
     if not world or #world ~= 32 or not world:match("^%x+$") then return nil end
     local player = guid_to_string(safe(function() return player_state:GetPlayerUId() end)
@@ -169,52 +166,6 @@ local function resolve(pc, peer, network)
         box_id = ue.address(palbox_container),
         pawn_id = ue.address(pawn),
     }
-end
-
----Resolve again after deferral. Never persist a context.
----@return SLib.Context?
----@return string? reason
-function adapter.get_context()
-    local pc
-    for _, controller in ipairs(safe(function() return FindAllOf("PalPlayerController") end) or {}) do
-        if adapter.local_controller(controller) then
-            pc = controller
-            break
-        end
-    end
-    if not pc then return nil end
-    return resolve(pc)
-end
-
-local function container_guid(container)
-    local id = guid_to_string(safe(function() return container:GetId() end))
-    if id ~= "0-0-0-0" then return id end
-end
-
----Resolve one controller without changing the local-only contract of get_context.
----The caller must authenticate the server identity before supplying it to a client.
-function adapter.network_context(pc, role, peer)
-    if not is_valid(pc) then return end
-    local authority = safe(function() return pc:HasAuthority() end)
-    local local_player = safe(function() return pc:IsLocalPlayerController() end)
-    if role == "client" then
-        if authority ~= false or local_player ~= true or type(peer) ~= "table" then return end
-    elseif role == "server" or role == "host" then
-        if authority ~= true or local_player ~= (role == "host") or peer ~= nil then return end
-    else
-        return
-    end
-    local ctx = resolve(pc, peer, true)
-    if not ctx or ctx.world == string.rep("0", 32) or not ctx.token or not ctx.box_id
-        or not ctx.pawn_id or not ctx.holder_id or not owned_by(ctx.player_state, pc)
-        or not owned_by(ctx.holder, pc) then return end
-    ctx.party_guid = container_guid(ctx.otomo_container)
-    ctx.box_guid = container_guid(ctx.palbox_container)
-    if not ctx.party_guid or not ctx.box_guid or ctx.party_guid == ctx.box_guid then return end
-    if peer and (ctx.player ~= peer.player or ctx.party_guid ~= peer.party_guid
-        or ctx.box_guid ~= peer.box_guid) then return end
-    ctx.remote, ctx.role = role == "client", role
-    return ctx
 end
 
 ---@return string
