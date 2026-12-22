@@ -4,16 +4,6 @@ Shared library for Lua 5.4 Palworld mods running on UE4SS 4. **API 1.12**. Smart
 
 [Illustrated catalog, LuaLS setup and migration guide](docs/ADOPTION.md) · [Standalone mod](examples/SLibDemo/Scripts/main.lua) · [Measured costs](docs/ADOPTION.md#inventory-costs)
 
-## Network sessions
-
-`SLib.context.get_context()` retains its local authority check. For explicit
-multiplayer integrations use `network_context(controller, role, peer)`. Pass
-`"server"` for a remote player's authoritative controller, `"host"` for local
-authority, or `"client"` with an authenticated server descriptor containing
-`world`, `player`, `party_guid` and `box_guid`. Only send scalar fields. The
-caller owns peer authentication, permission checks and session expiry.
-Reacquire the context on the GameThread before each action.
-
 ## Installation
 
 Install one copy in `Mods/NativeMods/UE4SS/Mods/SLib` alongside the mods that use it. Keep the name `SLib`. The folder contains `enabled.txt`, `Scripts/main.lua`, and `Scripts/SLib/`. The framework starts without running any loops or modifying saves.
