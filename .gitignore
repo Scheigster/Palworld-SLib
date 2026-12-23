@@ -13,3 +13,5 @@ live.local.toml
 .deps/
 .hypothesis/
 docs-local/
+CHANGELOG.md
+PATCH_NOTES.md
