@@ -4,7 +4,7 @@ local valid, add = widgets.valid, widgets.add
 local line, cap = rgb(166, 189, 195, 0.38), rgb(204, 221, 226, 0.72)
 local white = rgb(240, 246, 247)
 
-local function label(ui, value, x, y, width, height, size, color, left)
+local function label(ui, value, x, y, width, height, size, color, left, fit)
     local text = widgets.text(ui.tree, value, size, color, true)
     if valid(text) then
         if valid(ui.font_source) then
@@ -24,6 +24,23 @@ local function label(ui, value, x, y, width, height, size, color, left)
         pcall(function()
             text:SetTextOverflowPolicy(1)
         end)
+        if fit then
+            local scale = widgets.construct(ui.tree, "/Script/UMG.ScaleBox")
+            if
+                scale
+                and valid(scale)
+                and pcall(function()
+                    scale:SetVisibility(3)
+                    scale:SetStretch(2) -- ScaleToFit
+                    scale:SetStretchDirection(1) -- DownOnly
+                    local slot = scale:AddChild(text)
+                    slot:SetHorizontalAlignment(left and 0 or 2)
+                    slot:SetVerticalAlignment(2)
+                end)
+            then
+                text = scale
+            end
+        end
         local slot = add(ui.panel, text, x, y, width, height, 4)
         if width == 0 and valid(slot) then
             pcall(function()

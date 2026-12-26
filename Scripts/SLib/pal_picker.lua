@@ -147,11 +147,16 @@ local function clear(ui)
     end
 end
 
+---@class SLib.PickerFilter
+---@field title string
+---@field checked boolean
+---@field changed fun(checked: boolean)
+
 ---@class SLib.PickerPolicy
 ---@field text SLib.Translate
 ---@field get_context fun(): SLib.Context?
 ---@field columns fun(pick: table): {key: string, label: string}[]
----@field search fun(rows: table[], query: string): table[]
+---@field search fun(rows: table[], query: string, filtered?: boolean): table[]
 ---@field sort fun(rows: table[], column: string, ascending: boolean)
 ---@field action fun(ui: table, pick: table, row: table): string?, fun()?
 ---@field badge? fun(panel: table, row: table, x: number, y: number, size: number)
@@ -412,9 +417,50 @@ local function new(policy)
         ui.close_button, ui.close_art, ui.close_active = nil, nil, nil
     end
 
+    local function header_button(ui, panel, key, title, x, y, width, height, action)
+        local wash = rect(panel, rgb(0, 194, 248, 0.14), x, y, width, height, 2)
+        if valid(wash) then
+            pcall(function()
+                wash:SetVisibility(1)
+            end)
+        end
+        local header = {
+            button = style.hit_area(panel, title, nil, x, y, width, height, action),
+            wash = wash,
+            strokes = {},
+        }
+        ui.headers[key] = header
+        return header
+    end
+
+    ---@param filter SLib.PickerFilter
+    local function checkbox(ui, panel, filter)
+        local pick = ui.pick
+        local y = pick.layout.footer
+        local function toggle()
+            if not current(ui, pick) or ui.results ~= panel then
+                return
+            end
+            filter.checked = not filter.checked
+            filter.changed(filter.checked)
+            pick.page = 1
+            picker.update(ui, true)
+        end
+        header_button(ui, panel, "filter", filter.title, 338, y, 174, 32, toggle)
+        rect(panel, muted, 339, y + 7, 18, 18, 3)
+        rect(panel, rgb(17, 30, 36), 340, y + 8, 16, 16, 3)
+        if filter.checked then
+            local icon = style.image_for(panel, "/Game/Pal/Texture/UI/IngameMenu/T_prt_CheckMark", focus)
+            if not valid(add(panel.panel, icon, 339, y + 7, 18, 18, 4)) then
+                rect(panel, focus, 342, y + 10, 12, 12, 4)
+            end
+        end
+        label(panel, filter.title, 362, y, 150, 32, 11, white, true, true)
+    end
+
     local function results(ui)
         local pick, lang = ui.pick, ui.lang
-        local choices = policy.search(pick.choices, pick.query or "")
+        local choices = policy.search(pick.choices, pick.query or "", pick.filter and pick.filter.checked)
         local layout, columns = pick.layout, policy.columns(pick)
         local pages = math.ceil(#choices / layout.count)
         pick.page = math.min(pick.page, math.max(1, pages))
@@ -485,6 +531,9 @@ local function new(policy)
                 gauge(panel, hunger, 382, y + 11, row[columns[2].key], row[columns[2].key .. "_fraction"], reserve)
             end
         end
+        if pick.filter then
+            checkbox(ui, panel, pick.filter)
+        end
         if pages == 0 then
             label(panel, t(lang, "none"), 12, layout.height / 2 - 16, WIDTH - 24, 32, 16, muted)
             return
@@ -492,7 +541,7 @@ local function new(policy)
         -- Transparent row buttons don't reliably show Slate tooltips, especially on controller focus.
         panel.hint = widgets.text(panel.tree, "", 12, rgb(255, 143, 125), true)
         add(panel.panel, panel.hint, 14, layout.footer + 5, 150, 24, 4)
-        label(panel, ("%d / %d"):format(pick.page, pages), 208, layout.footer, 104, 32, 14, white)
+        label(panel, ("%d / %d"):format(pick.page, pages), 224, layout.footer, 72, 32, 14, white, false, true)
         local function page(title, x, step)
             local function change()
                 if not current(ui, pick) or ui.results ~= panel then
@@ -520,10 +569,10 @@ local function new(policy)
             end
         end
         if pick.page > 1 then
-            page("<", 166, -1)
+            page("<", 182, -1)
         end
         if pick.page < pages then
-            page(">", 312, 1)
+            page(">", 296, 1)
         end
     end
 
@@ -549,22 +598,6 @@ local function new(policy)
             end)
         end
         results(ui)
-    end
-
-    local function header_button(ui, panel, key, title, x, y, width, height, action)
-        local wash = rect(panel, rgb(0, 194, 248, 0.14), x, y, width, height, 2)
-        if valid(wash) then
-            pcall(function()
-                wash:SetVisibility(1)
-            end)
-        end
-        local header = {
-            button = style.hit_area(panel, title, nil, x, y, width, height, action),
-            wash = wash,
-            strokes = {},
-        }
-        ui.headers[key] = header
-        return header
     end
 
     local function view_tabs(ui, panel)
