@@ -111,19 +111,6 @@ local function locked(ui, x, y, size)
     return valid(add(ui.panel, line, x, y + (size - thickness) / 2, size, thickness, 4))
 end
 
-local function saddle(ui, x, y, size)
-    local badge = image_for(ui, SADDLE, rgb(255, 77, 65))
-    if not badge then
-        return
-    end
-    rect(ui, rgb(255, 109, 91), x - 1, y - 1, size + 2, size + 2, 4, true)
-    if valid(add(ui.panel, badge, x, y, size, size, 4)) then
-        rect(ui, rgb(150, 27, 24), x + size - 8, y - 3, 13, 13, 4, true)
-        label(ui, "!", x + size - 1, y + 3, 0, 0, 9, rgb(255, 255, 255))
-        return badge
-    end
-end
-
 local function crossed_saddle(ui, x, y, size)
     local icon = image_for(ui, SADDLE)
     if not valid(icon) then
@@ -131,13 +118,16 @@ local function crossed_saddle(ui, x, y, size)
     end
     rect(ui, rgb(196, 206, 210), x - 1, y - 1, size + 2, size + 2, 4, true)
     rect(ui, rgb(10, 15, 20), x, y, size, size, 4, true)
-    add(ui.panel, icon, x, y, size, size, 4)
+    if not valid(add(ui.panel, icon, x, y, size, size, 4)) then
+        return
+    end
     local line = widgets.border(ui.tree, rgb(255, 53, 47), true)
     if line and valid(line) and pcall(function()
         line:SetRenderTransformAngle(-45)
     end) then
         add(ui.panel, line, x, y + (size - 3) / 2, size, 3, 4)
     end
+    return icon
 end
 
 local function focus_frame(ui, x, y)
@@ -280,7 +270,7 @@ return {
     hit_area = hit_area,
     passive = passive,
     locked = locked,
-    saddle = saddle,
+    saddle = crossed_saddle,
     crossed_saddle = crossed_saddle,
     favorite = favorite,
     focus_frame = focus_frame,
