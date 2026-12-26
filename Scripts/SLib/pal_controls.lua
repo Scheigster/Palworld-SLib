@@ -124,6 +124,22 @@ local function saddle(ui, x, y, size)
     end
 end
 
+local function crossed_saddle(ui, x, y, size)
+    local icon = image_for(ui, SADDLE)
+    if not valid(icon) then
+        return
+    end
+    rect(ui, rgb(196, 206, 210), x - 1, y - 1, size + 2, size + 2, 4, true)
+    rect(ui, rgb(10, 15, 20), x, y, size, size, 4, true)
+    add(ui.panel, icon, x, y, size, size, 4)
+    local line = widgets.border(ui.tree, rgb(255, 53, 47), true)
+    if line and valid(line) and pcall(function()
+        line:SetRenderTransformAngle(-45)
+    end) then
+        add(ui.panel, line, x, y + (size - 3) / 2, size, 3, 4)
+    end
+end
+
 local function focus_frame(ui, x, y)
     -- FocusedFrame is a filled disc behind the portrait in the native slot.
     local frame = native.image(ui, ui.focus_source, x + 5, y + 2, 78, 78, 2)
@@ -265,6 +281,7 @@ return {
     passive = passive,
     locked = locked,
     saddle = saddle,
+    crossed_saddle = crossed_saddle,
     favorite = favorite,
     focus_frame = focus_frame,
 }

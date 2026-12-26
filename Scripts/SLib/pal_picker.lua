@@ -86,13 +86,13 @@ local function passives(panel, ids, y, lang, t)
     end
 end
 
-local function option(panel, title, tooltip, x, y, w, h, action, background, pal)
+local function option(panel, title, hint, x, y, w, h, action, background, pal)
     local frame, tint = native.card(panel, background, x, y, w, h)
     if not valid(frame) then
         frame = rect(panel, edge, x, y, w, h, 1)
         rect(panel, rgb(24, 35, 40), x + 1, y + 1, w - 2, h - 2, 2)
     end
-    local button = style.hit_area(panel, title, tooltip, x, y, w, h, action)
+    local button = style.hit_area(panel, title, nil, x, y, w, h, action)
     local wash = background and native.image(panel, background.base, x, y, w, h, 2)
     if valid(wash) then
         pcall(function()
@@ -103,6 +103,7 @@ local function option(panel, title, tooltip, x, y, w, h, action, background, pal
     panel.options[#panel.options + 1] = {
         frame = frame,
         button = button,
+        hint = hint,
         tint = tint,
         wash = wash,
         id = pal and pal.stable_id,
@@ -153,6 +154,7 @@ end
 ---@field search fun(rows: table[], query: string): table[]
 ---@field sort fun(rows: table[], column: string, ascending: boolean)
 ---@field action fun(ui: table, pick: table, row: table): string?, fun()?
+---@field badge? fun(panel: table, row: table, x: number, y: number, size: number)
 ---@field origin fun(cell: table, pick: table): boolean
 ---@field icon? fun(panel: table, pick: table, x: number, y: number, tint: table): boolean?
 ---@field party_preview fun(ctx: SLib.Context, pal: SLib.Pal): SLib.Object?, SLib.Object?
@@ -310,6 +312,12 @@ local function new(policy)
         end
         picker.clear(ui)
         ui.hovered_choice = choice
+        local hint = ui.results and ui.results.hint
+        if valid(hint) then
+            pcall(function()
+                hint:SetText(FText(choice and choice.hint or ""))
+            end)
+        end
         if choice then
             show_detail(ui, choice)
         end
@@ -439,7 +447,7 @@ local function new(policy)
                 break
             end
             local pal, y = row.pal, 64 + (i - 1) * layout.pitch
-            local tooltip, assign = policy.action(ui, pick, row)
+            local hint, assign = policy.action(ui, pick, row)
             if assign then
                 local action = assign
                 assign = function()
@@ -449,8 +457,11 @@ local function new(policy)
                 end
             end
             local height = layout.pitch - 6
-            option(panel, pal.display_name, tooltip, 12, y, WIDTH - 24, height, assign, background, pal)
+            option(panel, pal.display_name, hint, 12, y, WIDTH - 24, height, assign, background, pal)
             style.portrait(panel, pal, 18, y + 5, height - 10)
+            if policy.badge then
+                policy.badge(panel, row, 18, y + 5, height - 10)
+            end
             y = y + (height - 64) / 2
             local left = pick.passives and 14 + height or 76
             local name_width = pick.passives and 198 - left or 178
@@ -478,6 +489,9 @@ local function new(policy)
             label(panel, t(lang, "none"), 12, layout.height / 2 - 16, WIDTH - 24, 32, 16, muted)
             return
         end
+        -- Transparent row buttons don't reliably show Slate tooltips, especially on controller focus.
+        panel.hint = widgets.text(panel.tree, "", 12, rgb(255, 143, 125), true)
+        add(panel.panel, panel.hint, 14, layout.footer + 5, 150, 24, 4)
         label(panel, ("%d / %d"):format(pick.page, pages), 208, layout.footer, 104, 32, 14, white)
         local function page(title, x, step)
             local function change()
