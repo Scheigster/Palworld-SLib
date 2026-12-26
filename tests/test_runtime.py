@@ -17,6 +17,46 @@ def test_modules_load_without_any_consumer_or_game():
         lua.execute("assert(loadfile(...))", file.as_posix())
 
 
+def test_guarded_object_reads_require_literal_validity_and_return_one_value():
+    lua = LuaRuntime()
+    lua.globals().path = (ROOT / "Scripts").as_posix()
+    lua.execute("""
+        package.path = path .. "/?.lua"
+        local ue = require("SLib.ue4ss_read")
+        local function check(obj, valid, address)
+            local v=table.pack(ue.valid(obj))
+            local a=table.pack(ue.address(obj))
+            assert(v.n==1 and v[1]==valid)
+            assert(a.n==1 and a[1]==address)
+        end
+        local function fail() error("stale object") end
+        check(nil, false)
+        check(false, false)
+        check({}, false)
+        check(setmetatable({}, {__index=fail}), false)
+        check({IsValid=fail}, false)
+        local reads=0
+        local obj={IsValid=function(self) return self.live, true end}
+        function obj:GetAddress() reads=reads+1 return self.address, 99 end
+        for _,value in ipairs({1, "true", false}) do
+            obj.live=value
+            check(obj, false)
+        end
+        assert(reads==0)
+        obj.live=true
+        check(obj, true)
+        obj.address=false
+        check(obj, true, false)
+        obj.address=42
+        check(obj, true, 42)
+        obj.GetAddress=fail
+        check(obj, true)
+        obj.GetAddress=nil
+        check(obj, true)
+        check(setmetatable(obj, {__index=fail}), true)
+    """)
+
+
 def test_projection_uses_viewport_units_and_rejects_points_outside():
     lua = LuaRuntime()
     lua.globals().path = (ROOT / "Scripts").as_posix()

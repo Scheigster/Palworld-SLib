@@ -8,22 +8,31 @@ function ue.safe(fn)
     return nil
 end
 
+local function is_valid(obj)
+    return obj:IsValid()
+end
+
+local function get_address(obj)
+    return obj:GetAddress()
+end
+
 function ue.valid(obj)
     if not obj then
         return false
     end
-    return ue.safe(function()
-        return obj:IsValid()
-    end) == true
+    local ok, valid = pcall(is_valid, obj)
+    return ok and valid == true
 end
 
 function ue.address(obj)
     if not ue.valid(obj) then
         return nil
     end
-    return ue.safe(function()
-        return obj:GetAddress()
-    end)
+    local ok, address = pcall(get_address, obj)
+    if ok then
+        return address
+    end
+    return nil
 end
 
 function ue.unwrap(param)
