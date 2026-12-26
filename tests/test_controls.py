@@ -40,6 +40,36 @@ def test_lookup_after_sort_reads_only_requested_parameters_and_rejects_reuse():
     """)
 
 
+def test_species_inspection_preserves_variants_and_rejects_unknown_occupants():
+    run("""
+        local pals=require("SLib.pals")
+        local function valid() return true end
+        local extra=0
+        local function unexpected() extra=extra+1 end
+        local save=setmetatable({CharacterID="BOSS_Fox_Fire"}, {__index=unexpected})
+        local param={IsValid=valid, SaveParameter=save, GetHP=unexpected, IsAssignedToExpedition=unexpected}
+        local id={A=1,B=0,C=0,D=0}
+        local handle={IsValid=valid, TryGetIndividualParameter=function() return param end,
+            GetIndividualID=function() return {InstanceId=id} end}
+        local slot={IsValid=valid, GetSlotIndex=function() return 0 end,
+            IsEmpty=function() return false end, GetHandle=function() return handle end}
+        local box={IsValid=valid, Num=function() return 1 end, Get=function() return slot end}
+        local found, pal=pals.inspect_species(box,0)
+        assert(found==slot and pal.handle==handle and pal.species_id=="BOSS_Fox_Fire" and extra==0)
+        assert(not pals.inspect_species(box,1))
+        id.A=0
+        assert(not pals.inspect_species(box,0))
+        id.A=1
+        param=nil
+        assert(not pals.inspect_species(box,0))
+        function slot:IsEmpty() error("unknown") end
+        assert(not pals.inspect_species(box,0))
+        function slot:IsEmpty() return true end
+        found, pal=pals.inspect_species(box,0)
+        assert(found==slot and not pal)
+    """)
+
+
 def test_long_native_passive_leaves_room_for_the_rank_arrow():
     run("""
         local widgets=require("SLib.widgets")

@@ -55,11 +55,29 @@ local function identity(handle, param)
     end
 end
 
----@class SLib.Pal
+local function character(handle)
+    local param = safe(function()
+        return handle:TryGetIndividualParameter()
+    end)
+    if not is_valid(param) then
+        return nil
+    end
+    local save = safe(function()
+        return param.SaveParameter
+    end)
+    local species = save and to_text(safe(function()
+        return save.CharacterID
+    end)) or ""
+    return param, save, species
+end
+
+---@class SLib.PalSpecies
 ---@field handle SLib.Object
+---@field species_id string
+
+---@class SLib.Pal : SLib.PalSpecies
 ---@field slot_index integer Zero based
 ---@field stable_id string InstanceId
----@field species_id string
 ---@field display_name string
 ---@field level number
 ---@field rank? number
@@ -76,18 +94,10 @@ function pals.read(handle, idx, with_passives)
         return
     end
     ---@cast handle SLib.Object
-    local param = safe(function()
-        return handle:TryGetIndividualParameter()
-    end)
-    if not is_valid(param) then
+    local param, save_param, species_id = character(handle)
+    if not param then
         return nil
     end
-    local save_param = safe(function()
-        return param.SaveParameter
-    end)
-    local species_id = save_param and to_text(safe(function()
-        return save_param.CharacterID
-    end)) or ""
     local nickname = save_param and to_text(safe(function()
         return save_param.NickName
     end)) or ""
@@ -245,6 +255,25 @@ function pals.inspect(container, idx, with_passives)
     local pal = pals.read(handle, idx, with_passives)
     if pal then
         return slot, pal
+    end
+end
+
+---Use the handle synchronously. As with inspect, only a valid slot can indicate emptiness.
+---@param container SLib.Object?
+---@param idx integer?
+---@return SLib.Object? slot
+---@return SLib.PalSpecies? pal
+function pals.inspect_species(container, idx)
+    local slot, handle = at(container, idx)
+    if not handle then
+        return slot, nil
+    end
+    if not is_valid(handle) then
+        return
+    end
+    local param, _, species = character(handle)
+    if param and identity(handle, param) then
+        return slot, { handle = handle, species_id = species }
     end
 end
 
