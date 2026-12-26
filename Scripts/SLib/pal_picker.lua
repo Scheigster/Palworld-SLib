@@ -523,7 +523,7 @@ local function new(policy)
                 true
             )
             local detail = t(lang, "level", pal.level) .. "  ·  #" .. (pal.slot_index + 1)
-            label(panel, detail, left, y + 33, name_width, 22, 12, muted, true)
+            label(panel, detail, left, y + 33, name_width, 22, 12, muted, true, pick.passives)
             if pick.passives then
                 passives(panel, pal.passives, y, lang, t)
             else
@@ -662,7 +662,7 @@ local function new(policy)
             picker.update(ui, true)
         end
         rect(panel, rgb(68, 95, 104, 0.27), x, 33, width, 27, 1)
-        label(panel, title, x, 37, width - 14, 22, 11, muted)
+        label(panel, title, x, 37, width - 14, 22, 11, muted, false, true)
         local header = header_button(ui, panel, column, title, x, 32, width, 29, sort)
         for _, side in ipairs({ -1, 1 }) do
             header.strokes[side] = rect(panel, focus, x + width - 13 + side * 2.5, 46, 8, 2, 4)

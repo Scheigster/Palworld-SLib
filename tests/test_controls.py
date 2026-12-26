@@ -40,6 +40,31 @@ def test_lookup_after_sort_reads_only_requested_parameters_and_rejects_reuse():
     """)
 
 
+def test_long_native_passive_leaves_room_for_the_rank_arrow():
+    run("""
+        local widgets=require("SLib.widgets")
+        local function valid() return true end
+        local label={IsValid=valid,Font={Size=12}}
+        function label:GetDesiredSize() return {X=self.Font.Size*self.units} end
+        function label:SetFont(font) self.Font=font end
+        local skill={IsValid=valid,Text_SkillName=label}
+        function skill:SetPassiveSkill(id) label.units=id=="long" and 24 or 9 end
+        function skill:SetVisibility() end
+        function skill:SetClipping() end
+        function skill:SetRenderTransformPivot() end
+        function skill:SetRenderScale() end
+        function skill:ForceLayoutPrepass() end
+        function FName(id) return id end
+        function widgets.blueprint() return skill end
+        local width
+        function widgets.add() return {IsValid=valid,SetSize=function(_,s) width=s.X end} end
+        local controls=require("SLib.pal_controls")
+        assert(controls.passive({}, "short", 0, 0) and label.Font.Size==12)
+        assert(controls.passive({}, "long", 0, 0))
+        assert(width<=256 and label:GetDesiredSize().X<=width-40 and label.Font.Size>=9)
+    """)
+
+
 def test_picker_does_not_clear_native_hover_or_restore_disabled_cancel():
     run("""
         local picker=require("SLib.pal_picker").new({})
@@ -219,4 +244,46 @@ def test_native_binding_aliases_and_expired_tap():
         arm()
         queued()
         assert(taps==1)
+    """)
+
+
+def test_toasts_and_widgets_share_the_game_font_and_fit_measured_lines():
+    run("""
+        local function valid() return true end
+        local font={IsValid=valid}
+        function StaticFindObject(path)
+            if path=="/Game/Pal/Font/Ft_PalDefaultFont.Ft_PalDefaultFont" then return font end
+            if path=="/Script/UMG.TextBlock" then return {IsValid=valid} end
+        end
+        function StaticConstructObject()
+            return {IsValid=valid,Font={},SetFont=function(self,f) self.font=f.FontObject end}
+        end
+        local widgets=require("SLib.widgets")
+        assert(widgets.text({IsValid=valid},"ทดสอบ",12,{}).font==font)
+        local hud={IsValid=valid}
+        local draws,width,measures={},nil,0
+        function RegisterHook(_,fn) draw=fn end
+        function hud:GetTextSize(text,w,h,f,scale)
+            assert(f==font)
+            measures=measures+1
+            w.OutWidth,h.OutHeight=utf8.len(text)*20,30
+        end
+        function hud:DrawRect(_,x,y,w,h) width=math.max(w,width or 0) end
+        local screen=1920
+        function hud:DrawText(text,_,x,y,f)
+            assert(f==font and x>=screen/4 and x+utf8.len(text)*20<=screen*0.75)
+            draws[#draws+1]={text,y}
+        end
+        local toast=require("SLib.hud_toast")
+        local first=string.rep("ก",32)
+        toast.show(first.." "..first.."\\nEND",3)
+        draw(hud,1920,1080)
+        assert(#draws==3 and draws[1][1]==first and draws[2][1]==first and draws[3][1]=="END")
+        assert(draws[2][2]-draws[1][2]>=30 and width<800)
+        local count=measures
+        draw(hud,1920,1080)
+        assert(count>0 and measures==count)
+        screen=3840
+        draw(hud,screen,2160)
+        assert(measures>count and #draws==8)
     """)

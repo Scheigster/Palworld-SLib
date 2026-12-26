@@ -165,9 +165,12 @@ end
 
 local function passive(ui, id, x, y)
     local skill = widgets.blueprint(ui.pc, PASSIVE)
+    if not skill or not valid(skill) then
+        return false
+    end
     -- Keep the native rank arrow and name together in a 138 × 21 cell.
     local slot = add(ui.panel, skill, x, y, 184, 28, 4)
-    if not valid(slot) then
+    if not slot or not valid(slot) then
         return false
     end
     local ok = pcall(function()
@@ -186,11 +189,18 @@ local function passive(ui, id, x, y)
     local text = safe(function()
         return skill.Text_SkillName
     end)
-    if valid(text) then
+    if text and valid(text) then
         pcall(function()
             skill:ForceLayoutPrepass()
             -- The native text slot reserves 6 units on the left and 30 for rank arrows.
-            local width = math.min(256, text:GetDesiredSize().X + 40)
+            local width = text:GetDesiredSize().X + 40
+            if width > 256 then
+                local font = text.Font
+                font.Size = math.max(1, math.floor(font.Size * 216 / (width - 40)))
+                text:SetFont(font)
+                skill:ForceLayoutPrepass()
+                width = text:GetDesiredSize().X + 40
+            end
             if width <= 184 then
                 return
             end

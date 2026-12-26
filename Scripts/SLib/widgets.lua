@@ -17,12 +17,12 @@ local function slate_color(rgba)
     }
 end
 
-local function get_font_object()
+function widgets.game_font()
     if is_valid(font_obj) then
         return font_obj
     end
     local f = safe(function()
-        return StaticFindObject("/Engine/EngineFonts/Roboto.Roboto")
+        return StaticFindObject("/Game/Pal/Font/Ft_PalDefaultFont.Ft_PalDefaultFont")
     end)
     if is_valid(f) then
         font_obj = f
@@ -134,7 +134,7 @@ function widgets.text(tree, text, size, color, hit_test_invisible, auto_wrap)
     pcall(function()
         tb:SetColorAndOpacity(slate_color(color))
     end)
-    local fobj = get_font_object()
+    local fobj = widgets.game_font()
     pcall(function()
         local font = tb.Font
         if fobj then

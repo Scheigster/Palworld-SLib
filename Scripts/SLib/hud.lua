@@ -225,14 +225,15 @@ function hud.avoid_interaction(panel, x, y, w, h, limit)
     end
     local pivot = panel.Slot:GetAlignment()
     local left, top = offset.X - pivot.X * size.X, offset.Y - pivot.Y * size.Y
-    local bottom = top + size.Y
+    -- Buildings show durability and owner information immediately below the action.
+    local bottom = top + size.Y + h
     if x + w <= left or x >= left + size.X or y + h <= top or y >= bottom then
         return y
     end
-    if top >= h and (y + h / 2 <= offset.Y or bottom + h > limit) then
+    if top >= h then
         return top - h
     end
-    return bottom
+    return bottom + h <= limit and bottom or -1
 end
 
 local function collect_gauges(canvas, layout, pc)

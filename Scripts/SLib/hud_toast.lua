@@ -13,7 +13,8 @@ local shadow_color = srgb(0, 0, 0, 0.72)
 local title_color = srgb(245, 250, 255, 1.0)
 local body_color = srgb(218, 232, 240, 0.96)
 
-local cached_font = nil
+local widgets = require("SLib.widgets")
+local layout
 local is_hooked = false
 
 local function unwrap_number(v, fallback)
@@ -24,24 +25,57 @@ local function unwrap_number(v, fallback)
     return type(inner) == "number" and inner or fallback
 end
 
-local function get_font()
-    if valid(cached_font) then
-        return cached_font
-    end
-    local font = ue.safe(function()
-        return StaticFindObject("/Engine/EngineFonts/Roboto.Roboto")
+local function measure(hud, font, text, scale)
+    local w, h = {}, {}
+    local ok = pcall(function()
+        hud:GetTextSize(text, w, h, font, scale)
     end)
-    if valid(font) then
-        cached_font = font
-        return font
+    if ok and type(w.OutWidth) == "number" and w.OutWidth > 0 and type(h.OutHeight) == "number" then
+        return w.OutWidth, h.OutHeight
     end
-    return nil
+    return (utf8.len(text) or 1) * 12 * scale, 32 * scale
+end
+
+local function arrange(hud, font, screen)
+    local result = { screen = screen, font = font, width = 0, height = 0, lines = {} }
+    local limit = math.max(1, screen * 0.5 - 48)
+    local scale = 0.8
+    local function add(text, width, height, first)
+        -- Keep unbroken words and combining marks intact.
+        local fit = math.min(1, limit / math.max(1, width))
+        table.insert(result.lines, { text = text, y = result.height, scale = scale * fit, first = first })
+        result.height = result.height + math.max(24, height * fit + 2)
+        result.width = math.max(result.width, width * fit)
+    end
+    for i, line in ipairs(active_lines) do
+        local w, h = measure(hud, font, line, scale)
+        if w <= limit or not line:find("%s") then
+            add(line, w, h, i == 1)
+        else
+            local part
+            for word in line:gmatch("%S+") do
+                local next_part = part and (part .. " " .. word) or word
+                local x, y = measure(hud, font, next_part, scale)
+                if part and x > limit then
+                    add(part, w, h, i == 1)
+                    next_part = word
+                    x, y = measure(hud, font, word, scale)
+                end
+                part, w, h = next_part, x, y
+            end
+            if part then
+                add(part, w, h, i == 1)
+            end
+        end
+    end
+    return result
 end
 
 function hud_toast.show(text, duration_frames, color)
     if not is_hooked then
         hud_toast.register_hook()
     end
+    layout = nil
     active_lines = {}
     for line in tostring(text or ""):gmatch("[^\r\n]+") do
         active_lines[#active_lines + 1] = line
@@ -72,21 +106,13 @@ local function draw_toast(hud, screen_w, screen_h)
         alpha = timer_frames / 45.0
     end
 
-    local font = get_font()
-    local scale = 1.1
-    local line_h = 24.0
-    local pad_x = 24.0
-    local pad_y = 14.0
-
-    local max_chars = 16
-    for _, line in ipairs(active_lines) do
-        if #line > max_chars then
-            max_chars = #line
-        end
+    local font = widgets.game_font()
+    if not layout or layout.screen ~= screen_w or layout.font ~= font then
+        layout = arrange(hud, font, screen_w)
     end
-
-    local box_w = math.min(screen_w * 0.78, math.max(360.0, max_chars * 8.4 + pad_x * 2))
-    local box_h = (#active_lines * line_h) + pad_y * 2
+    local pad_x, pad_y = 24, 14
+    local box_w = math.min(screen_w * 0.5, math.max(360, layout.width + pad_x * 2))
+    local box_h = layout.height + pad_y * 2
     local box_x = (screen_w - box_w) * 0.5
     local box_y = screen_h * 0.14
 
@@ -104,11 +130,9 @@ local function draw_toast(hud, screen_w, screen_h)
         hud:DrawRect(bg_color, box_x, box_y, box_w, box_h)
         hud:DrawRect(accent_color, box_x, box_y, box_w, 3.0)
 
-        local cur_y = box_y + pad_y
-        for idx, line in ipairs(active_lines) do
-            local col = (idx == 1) and title_color or body_color
-            hud:DrawText(line, col, box_x + pad_x, cur_y, font, scale, false)
-            cur_y = cur_y + line_h
+        for _, line in ipairs(layout.lines) do
+            local col = line.first and title_color or body_color
+            hud:DrawText(line.text, col, box_x + pad_x, box_y + pad_y + line.y, font, line.scale, false)
         end
     end)
 end
